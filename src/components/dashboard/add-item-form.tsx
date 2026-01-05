@@ -144,7 +144,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
         {step === 2 && fetchedDetails && (
           <div className="grid gap-4 py-4">
             <div className="space-y-4">
-               <div className="w-full aspect-square relative rounded-lg overflow-hidden border">
+               <div className="w-40 h-40 mx-auto relative rounded-lg overflow-hidden border">
                 <Image
                   src={fetchedDetails.imageUrl}
                   alt={fetchedDetails.productTitle}

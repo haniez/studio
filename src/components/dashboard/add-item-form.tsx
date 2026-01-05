@@ -20,7 +20,9 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { collection, getDocs } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { extractProductDetails } from '@/ai/flows/extract-product-details';
 import { placeholderImages } from '@/lib/placeholder-images.json';
+
 
 type FetchedDetails = {
   platform: Item['platform'];
@@ -46,25 +48,36 @@ export default function AddItemForm({ userId }: { userId: string }) {
     }
     
     setIsLoading(true);
-    // Simulate API call to fetch details
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    let platform: Item['platform'] = 'Other';
-    if (url.includes('shopee')) platform = 'Shopee';
-    if (url.includes('lazada')) platform = 'Lazada';
-    if (url.includes('tiktok')) platform = 'TikTok Shop';
     
-    const placeholderImage = placeholderImages.find(p => p.id.startsWith('product-'));
+    try {
+      const details = await extractProductDetails({ url });
+      
+      let platform: Item['platform'] = 'Other';
+      if (url.includes('shopee')) platform = 'Shopee';
+      if (url.includes('lazada')) platform = 'Lazada';
+      if (url.includes('tiktok')) platform = 'TikTok Shop';
+      
+      const placeholderImage = placeholderImages.find(p => p.id.startsWith('product-'));
 
-    setFetchedDetails({
-      platform,
-      productTitle: 'Sample Fetched Product Title',
-      finalUrl: url,
-      imageUrl: placeholderImage?.imageUrl || 'https://picsum.photos/seed/1/400/400',
-      imageHint: placeholderImage?.imageHint || 'product photo'
-    });
-    setIsLoading(false);
-    setStep(2);
+      setFetchedDetails({
+        platform,
+        productTitle: details.productTitle,
+        finalUrl: url,
+        imageUrl: details.imageUrl || placeholderImage?.imageUrl || 'https://picsum.photos/seed/1/400/400',
+        imageHint: details.imageHint || placeholderImage?.imageHint || 'product photo'
+      });
+
+      setStep(2);
+    } catch(e) {
+      console.error(e);
+      toast({
+        variant: "destructive",
+        title: "Could not fetch details",
+        description: "There was an issue fetching the product details from the URL."
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleConfirm = async () => {
@@ -144,7 +157,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
         {step === 2 && fetchedDetails && (
           <div className="grid gap-4 py-4">
             <div className="space-y-4">
-               <div className="w-40 h-40 mx-auto relative rounded-lg overflow-hidden border">
+               <div className="w-24 h-24 mx-auto relative rounded-lg overflow-hidden border">
                 <Image
                   src={fetchedDetails.imageUrl}
                   alt={fetchedDetails.productTitle}

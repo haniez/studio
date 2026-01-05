@@ -1,0 +1,167 @@
+/**
+ * # Firestore Security Rules
+ *
+ * ## Core Philosophy
+ * This ruleset enforces a strict user-ownership model. All user-generated data, such as profiles and products,
+ * is nested within a user-specific document tree (`/users/{userId}`). This ensures that users can only ever
+ * access or modify their own data, providing strong data isolation by default.
+ *
+ * ## Data Structure
+ * - `/users/{userId}`: Stores a user's private profile information. The document ID must match the user's Authentication UID.
+ * - `/users/{userId}/products/{productId}`: A subcollection containing all products created by that user.
+ * - `/plans/{planId}`: A top-level collection containing public, read-only subscription plan details. Client-side writes are disabled.
+ * - `/event_logs/{eventId}`: A top-level, append-only collection for logging events. Signed-in users can create logs, but cannot read, update, or delete them.
+ *
+ * ## Key Security Decisions
+ * - **Strict Ownership**: All access to paths under `/users/{userId}` is restricted to the authenticated user whose UID matches `{userId}`.
+ * - **No User Enumeration**: Listing documents from the root `/users` collection is explicitly forbidden to prevent scraping of user profiles.
+ * - **Client-Side Immutability**: Critical relational fields (like a user's own ID in their profile or a product's `sellerId`) are made immutable after creation to maintain data integrity.
+ * - **Read-Only Public Data**: The `/plans` collection is globally readable but cannot be modified by clients, assuming it's managed by a backend or admin process.
+ * - **Denormalization for Authorization**: The rules rely on the `sellerId` field being denormalized onto each `Product` document. This allows for fast, efficient security checks on product writes without needing to read the parent user document, which is a crucial performance and security practice.
+ *
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------------
+    // Helper Functions
+    // ------------------------------------------------------------------------
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's UID matches the provided userId.
+     * This is the foundation of the user-ownership security model.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks for ownership on an existing document. Used for safe updates and deletes.
+     * Denies requests that target non-existent documents.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * Validates the integrity of a new UserProfile document upon creation.
+     * Ensures the internal 'id' field matches the document's path ID (the user's auth UID).
+     */
+    function isValidUserProfileCreate(userId) {
+      let data = request.resource.data;
+      return data.id == userId;
+    }
+
+    /**
+     * Enforces immutability of the 'id' field within a UserProfile document during an update.
+     */
+    function isImmutableUserProfileUpdate() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    /**
+     * Validates the integrity of a new Product document upon creation.
+     * Ensures the denormalized 'sellerId' field matches the owner's UID from the path.
+     */
+    function isValidProductCreate(userId) {
+      let data = request.resource.data;
+      return data.sellerId == userId;
+    }
+
+    /**
+     * Enforces immutability of the 'sellerId' field within a Product document during an update.
+     */
+    function isImmutableProductUpdate() {
+      return request.resource.data.sellerId == resource.data.sellerId;
+    }
+
+    /**
+     * Validates the integrity of a new EventLog document upon creation.
+     * Ensures the 'userId' field matches the UID of the user creating the log.
+     */
+    function isValidEventLogCreate() {
+      return isSignedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+
+    // ------------------------------------------------------------------------
+    // Collection Rules
+    // ------------------------------------------------------------------------
+
+    /**
+     * @description Controls access to user profile documents.
+     * @path /users/{userId}
+     * @allow (get) A user (auth.uid='user_abc') reads their own profile at /users/user_abc.
+     * @allow (create) A new user (auth.uid='user_xyz') creates their profile at /users/user_xyz.
+     * @deny (list) An authenticated user attempts to list all documents in the /users collection.
+     * @deny (update) A user (auth.uid='user_abc') tries to update another user's profile at /users/user_xyz.
+     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidUserProfileCreate(userId);
+      allow update: if isExistingOwner(userId) && isImmutableUserProfileUpdate();
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Controls access to the 'products' subcollection for a given user.
+       * @path /users/{userId}/products/{productId}
+       * @allow (list) A user (auth.uid='user_abc') lists their own products at /users/user_abc/products.
+       * @allow (create) A user (auth.uid='user_abc') creates a new product in their own subcollection.
+       * @deny (get) A user (auth.uid='user_abc') tries to read a product from another user's collection at /users/user_xyz/products/prod_123.
+       * @deny (update) A user attempts to change the `sellerId` of an existing product.
+       * @principle Enforces document ownership and validates denormalized relational integrity (`sellerId`).
+       */
+      match /products/{productId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidProductCreate(userId);
+        allow update: if isExistingOwner(userId) && isImmutableProductUpdate();
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+    /**
+     * @description Controls access to public subscription plan information.
+     * @path /plans/{planId}
+     * @allow (get) Any user, signed in or not, can read the details of a specific plan.
+     * @allow (list) Any user, signed in or not, can list all available plans.
+     * @deny (create) Any client attempts to create a new subscription plan.
+     * @deny (delete) Any client attempts to delete a subscription plan.
+     * @principle Manages globally-readable configuration data. Writes are disabled on the client, assuming this data is managed by an admin process.
+     */
+    match /plans/{planId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Controls access to the append-only event log collection.
+     * @path /event_logs/{eventId}
+     * @allow (create) An authenticated user (auth.uid='user_abc') creates a new log entry where the document data includes `userId: 'user_abc'`.
+     * @deny (get) Any user attempts to read a log entry directly.
+     * @deny (list) Any user attempts to list the contents of the event log collection.
+     * @deny (update) Any user attempts to modify an existing log entry.
+     * @principle Provides a secure, write-once data sink for auditing or analytics. Data is assumed to be processed by a backend service, not read by clients.
+     */
+    match /event_logs/{eventId} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if isValidEventLogCreate();
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

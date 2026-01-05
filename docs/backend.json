@@ -1,0 +1,256 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user profile in the system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user profile."
+        },
+        "username": {
+          "type": "string",
+          "description": "The user's unique username."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's display name or full name."
+        },
+        "planId": {
+          "type": "string",
+          "description": "Reference to the user's current plan. (Relationship: UserProfile 1:1 Plan)"
+        },
+        "stripeCustomerId": {
+          "type": "string",
+          "description": "The user's Stripe customer ID, used for billing."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email",
+        "displayName",
+        "planId",
+        "stripeCustomerId"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a product added by a seller.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the product."
+        },
+        "sellerId": {
+          "type": "string",
+          "description": "Reference to the seller who owns this product. (Relationship: UserProfile 1:N Product)"
+        },
+        "itemNumber": {
+          "type": "number",
+          "description": "The unique item number for this product, auto-generated per seller."
+        },
+        "platform": {
+          "type": "string",
+          "description": "The platform where the product is sold (e.g., Shopee, Lazada)."
+        },
+        "productTitle": {
+          "type": "string",
+          "description": "The title of the product."
+        },
+        "finalUrl": {
+          "type": "string",
+          "description": "The final resolved URL of the product's affiliate link.",
+          "format": "uri"
+        },
+        "ctaLabel": {
+          "type": "string",
+          "description": "The call-to-action label for the product's button (e.g., 'Buy from Shopee')."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates whether the product is currently active and searchable."
+        },
+        "isFeatured": {
+          "type": "boolean",
+          "description": "Indicates whether the product is a featured item"
+        }
+      },
+      "required": [
+        "id",
+        "sellerId",
+        "itemNumber",
+        "platform",
+        "productTitle",
+        "finalUrl",
+        "ctaLabel",
+        "isActive",
+        "isFeatured"
+      ]
+    },
+    "Plan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Plan",
+      "type": "object",
+      "description": "Represents a subscription plan.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the plan."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the plan (e.g., Free, Pro)."
+        },
+        "maxItems": {
+          "type": "number",
+          "description": "The maximum number of items allowed in this plan."
+        },
+        "maxFeaturedItems": {
+          "type": "number",
+          "description": "The maximum number of featured items allowed in this plan."
+        },
+        "removeBranding": {
+          "type": "boolean",
+          "description": "Indicates whether the plan removes branding watermarks."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price of the plan."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "maxItems",
+        "maxFeaturedItems",
+        "removeBranding",
+        "price"
+      ]
+    },
+    "EventLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "EventLog",
+      "type": "object",
+      "description": "Represents an event log.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the event log."
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the product. (Relationship: EventLog N:1 Product)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the user. (Relationship: EventLog N:1 UserProfile)"
+        },
+        "eventType": {
+          "type": "string",
+          "description": "Event Type"
+        },
+        "eventTime": {
+          "type": "string",
+          "description": "Time of the event.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "productId",
+        "userId",
+        "eventType",
+        "eventTime"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile information.  The document ID is the Firebase Auth UID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Auth UID of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Stores product information for each seller. Includes denormalized 'sellerId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Auth UID of the seller (user)."
+            },
+            {
+              "name": "productId",
+              "description": "The unique ID of the product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/plans/{planId}",
+        "definition": {
+          "entityName": "Plan",
+          "schema": {
+            "$ref": "#/backend/entities/Plan"
+          },
+          "description": "Stores subscription plan details.",
+          "params": [
+            {
+              "name": "planId",
+              "description": "The unique ID of the subscription plan."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/event_logs/{eventId}",
+        "definition": {
+          "entityName": "EventLog",
+          "schema": {
+            "$ref": "#/backend/entities/EventLog"
+          },
+          "description": "Stores event logs.",
+          "params": [
+            {
+              "name": "eventId",
+              "description": "The unique ID of the event log."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to support the core features of the LinkItem app, focusing on simplicity, security, and scalability. The structure emphasizes authorization independence, clarity, and adherence to Firestore best practices. User-owned data is stored under `/users/{userId}`, ensuring clear ownership and simplified security rules. Product data is stored in a subcollection under the user, facilitating easy management and retrieval of products associated with a specific seller.\n\nAuthorization Independence is achieved by denormalizing the `sellerId` into the `/users/{userId}/products/{productId}` collection. This eliminates the need for `get()` calls to the parent `users` document in security rules, ensuring atomic operations.\n\nThe structure supports required QAPs (Queries and Permissions) through structural segregation:\n\n1.  Private data (user profiles) is stored in `/users/{userId}`, allowing for secure access based on the user's UID.\n2.  Product data is stored under `/users/{userId}/products/{productId}`, enabling secure listing of products owned by a specific user using path-based rules (`request.auth.uid == userId`).\n3.  The use of item numbers as document IDs within the `products` subcollection ensures unique identification of products per seller and supports efficient retrieval based on item number.  The frontend can directly query for a specific product using the known `userId` and the searched `itemNumber`, and security rules can easily validate that the user has access to modify or view the product."
+  }
+}

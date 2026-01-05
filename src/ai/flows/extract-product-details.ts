@@ -51,21 +51,45 @@ const resolveUrl = ai.defineTool(
   }
 );
 
+const getPageContent = ai.defineTool(
+  {
+    name: 'getPageContent',
+    description: 'Fetches the HTML content of a given URL.',
+    inputSchema: z.object({url: z.string().url()}),
+    outputSchema: z.object({content: z.string()}),
+  },
+  async ({url}) => {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        return {content: `Error: Could not fetch content. Status: ${response.status}`};
+      }
+      const content = await response.text();
+      return {content};
+    } catch (error: any) {
+      console.error('Error fetching page content:', error);
+      return {content: `Error: ${error.message}`};
+    }
+  }
+);
+
 const prompt = ai.definePrompt({
   name: 'extractProductDetailsPrompt',
   input: {schema: ExtractProductDetailsInputSchema},
   output: {schema: ExtractProductDetailsOutputSchema},
-  tools: [resolveUrl],
+  tools: [resolveUrl, getPageContent],
   prompt: `You are an expert at extracting product information from a webpage URL. Your task is to identify the product's title.
 
-First, you MUST use the 'resolveUrl' tool to get the final destination URL for the provided URL: {{{url}}}.
+You have two tools: 'resolveUrl' and 'getPageContent'.
 
-Then, analyze the HTML content of the *resolved* URL. To find the product details, use the following strategies:
-1.  **Look for JSON-LD Structured Data**: Find a \`<script type="application/ld+json">\` tag. Inside the JSON, look for a schema of type "Product". The product title is in the "name" property.
-2.  **Check Open Graph Tags**: Look for meta tags like \`<meta property="og:title" ...>\`.
-3.  **Find the Main Heading**: The product title is often inside the main \`<h1>\` tag of the page.
+1.  First, you MUST use the 'resolveUrl' tool to get the final destination URL for the provided URL: {{{url}}}.
+2.  Second, you MUST use the 'getPageContent' tool with the *resolved* URL from step 1 to get the page's HTML content.
+3.  Finally, analyze the fetched HTML content to find the product title. Use the following strategies in order:
+    - **Look for JSON-LD Structured Data**: Find a \`<script type="application/ld+json">\` tag. Inside the JSON, look for a schema of type "Product". The product title is in the "name" property.
+    - **Check Open Graph Tags**: Look for a meta tag like \`<meta property="og:title" ...>\`.
+    - **Find the Main Heading**: Look for the content inside the main \`<h1>\` tag of the page.
 
-Return the extracted information. The finalUrl in the output must be the one returned by the resolveUrl tool. If you cannot extract a title, return a title of "Could not extract product details".`,
+Return the extracted information. The finalUrl in the output must be the one returned by the resolveUrl tool. If you cannot extract a title after analyzing the content, return a title of "Could not extract product title".`,
 });
 
 const extractProductDetailsFlow = ai.defineFlow(
@@ -78,7 +102,6 @@ const extractProductDetailsFlow = ai.defineFlow(
     try {
       const { output } = await prompt(input);
       if (!output) {
-        // This is a fallback, but the catch block is more likely to handle schema failures.
         return {
           productTitle: 'Could not extract product details.',
           finalUrl: input.url,
@@ -87,7 +110,6 @@ const extractProductDetailsFlow = ai.defineFlow(
       return output;
     } catch (error) {
       console.error('Error in extractProductDetailsFlow:', error);
-      // If the prompt call fails validation (e.g., returns null), catch it here.
       return {
         productTitle: 'Could not extract product details due to an error.',
         finalUrl: input.url,

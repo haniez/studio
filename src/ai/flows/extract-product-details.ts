@@ -67,7 +67,7 @@ const prompt = ai.definePrompt({
   
 First, you MUST use the 'resolveUrl' tool to get the final destination URL for the provided URL: {{{url}}}.
 
-Then, analyze the content of the *resolved* URL and extract the product title, the main product image URL, and a hint for the AI to find a similar image.
+Then, analyze the content of the *resolved* URL and extract the product title and the main product image URL.
 
 The finalUrl in the output must be the one returned by the resolveUrl tool.
 

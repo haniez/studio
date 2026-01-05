@@ -102,8 +102,10 @@ export default function AddItemForm({ userId }: { userId: string }) {
   };
   
   const handleOpenChange = (isOpen: boolean) => {
-    setOpen(isOpen);
-    if (!isOpen) {
+    if (isOpen) {
+      setOpen(true);
+    } else {
+      setOpen(false);
       setTimeout(() => {
         setStep(1);
         setUrl('');

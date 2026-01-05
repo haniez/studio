@@ -1,3 +1,5 @@
+import {z} from 'genkit';
+
 export type Item = {
   id: string;
   sellerId: string;
@@ -51,3 +53,30 @@ export type AddItemFormFetchedDetails = {
   imageUrl: string;
   imageHint: string;
 };
+
+export const ExtractProductDetailsInputSchema = z.object({
+  url: z.string().url(),
+});
+export type ExtractProductDetailsInput = z.infer<
+  typeof ExtractProductDetailsInputSchema
+>;
+
+export const ExtractProductDetailsOutputSchema = z.object({
+  productTitle: z.string().describe('The extracted title of the product.'),
+  imageUrl: z
+    .string()
+    .url()
+    .optional()
+    .describe('The URL of the main product image.'),
+  imageHint: z
+    .string()
+    .optional()
+    .describe('A hint for the AI to find a similar image.'),
+  finalUrl: z
+    .string()
+    .url()
+    .describe('The final, resolved URL after any redirects.'),
+});
+export type ExtractProductDetailsOutput = z.infer<
+  typeof ExtractProductDetailsOutputSchema
+>;

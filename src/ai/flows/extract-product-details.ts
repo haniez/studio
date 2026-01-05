@@ -13,15 +13,14 @@ import {z} from 'genkit';
 import {
   ExtractProductDetailsInputSchema,
   ExtractProductDetailsOutputSchema,
-} from '@/lib/types';
-export type {
-  ExtractProductDetailsInput,
-  ExtractProductDetailsOutput,
+  type ExtractProductDetailsInput,
+  type ExtractProductDetailsOutput,
 } from '@/lib/types';
 
+
 export async function extractProductDetails(
-  input: z.infer<typeof ExtractProductDetailsInputSchema>
-): Promise<z.infer<typeof ExtractProductDetailsOutputSchema>> {
+  input: ExtractProductDetailsInput
+): Promise<ExtractProductDetailsOutput> {
   return extractProductDetailsFlow(input);
 }
 

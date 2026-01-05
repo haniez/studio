@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, PlusCircle, ShoppingCart } from "lucide-react";
-import type { Item } from '@/lib/types';
+import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { collection, getDocs } from 'firebase/firestore';
@@ -24,20 +24,12 @@ import { extractProductDetails } from '@/ai/flows/extract-product-details';
 import { placeholderImages } from '@/lib/placeholder-images.json';
 
 
-type FetchedDetails = {
-  platform: Item['platform'];
-  productTitle: string;
-  finalUrl: string;
-  imageUrl: string;
-  imageHint: string;
-};
-
 export default function AddItemForm({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(1);
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [fetchedDetails, setFetchedDetails] = useState<FetchedDetails | null>(null);
+  const [fetchedDetails, setFetchedDetails] = useState<AddItemFormFetchedDetails | null>(null);
   const { toast } = useToast();
   const firestore = useFirestore();
 

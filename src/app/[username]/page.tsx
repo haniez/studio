@@ -9,7 +9,7 @@ import { Logo } from '@/components/logo';
 import { useCollection, useMemoFirebase, useFirestore } from '@/firebase';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import type { User, Item } from '@/lib/types';
+import type { UserProfile, Item } from '@/lib/types';
 
 type Props = {
   params: { username: string };
@@ -17,13 +17,17 @@ type Props = {
 
 export default function UserPublicPage({ params }: Props) {
   const firestore = useFirestore();
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchUserAndItems = async () => {
       setLoading(true);
+      if (!firestore) {
+        setLoading(false);
+        return;
+      };
       const usersRef = collection(firestore, 'users');
       const q = query(usersRef, where('username', '==', params.username), limit(1));
       const querySnapshot = await getDocs(q);
@@ -34,13 +38,13 @@ export default function UserPublicPage({ params }: Props) {
       }
 
       const userDoc = querySnapshot.docs[0];
-      const userData = userDoc.data() as Omit<User, 'items'>;
+      const userData = userDoc.data() as UserProfile;
       
       const itemsRef = collection(firestore, `users/${userDoc.id}/products`);
       const itemsSnapshot = await getDocs(itemsRef);
       const userItems = itemsSnapshot.docs.map(doc => doc.data() as Item);
       
-      setUser({ ...userData, items: userItems });
+      setUser(userData);
       setItems(userItems);
       setLoading(false);
     };
@@ -81,9 +85,9 @@ export default function UserPublicPage({ params }: Props) {
           <ItemSearch items={items} />
         </div>
 
-        <FeaturedItems user={user} />
+        <FeaturedItems user={user} items={items} />
       </main>
-      {user.plan === 'free' && (
+      {user.planId === 'free' && (
         <div className="fixed bottom-4 right-4">
           <Link href="/" target="_blank" rel="noopener noreferrer">
              <div className="flex items-center gap-2 bg-card/80 backdrop-blur-sm px-3 py-2 rounded-lg shadow-sm border text-sm text-muted-foreground">
@@ -94,4 +98,8 @@ export default function UserPublicPage({ params }: Props) {
       )}
     </div>
   );
+}
+
+declare module '@/components/public/featured-items' {
+    export default function FeaturedItems(props: { user: UserProfile, items: Item[] }): JSX.Element;
 }

@@ -13,12 +13,31 @@ export type Item = {
   ctaLabel: string;
 };
 
-export type UserPlan = 'free' | 'pro';
+export type UserPlanId = 'free' | 'pro';
 
-export type User = {
+export type Plan = {
+  id: UserPlanId;
+  name: string;
+  maxItems: number;
+  maxFeaturedItems: number;
+  removeBranding: boolean;
+  price: number;
+}
+
+export type UserProfile = {
   id: string;
   username: string;
-  avatarUrl: string;
-  plan: UserPlan;
-  items: Item[];
+  email: string;
+  displayName: string;
+  planId: UserPlanId;
+  stripeCustomerId?: string;
+  avatarUrl?: string;
 };
+
+export type EventLog = {
+  id: string;
+  productId: string;
+  userId: string;
+  eventType: 'click';
+  eventTime: Date;
+}

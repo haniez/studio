@@ -17,7 +17,7 @@ import { Loader2, PlusCircle, ShoppingCart } from "lucide-react";
 import type { Item } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
-import { collection, addDoc, getDocs } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { placeholderImages } from '@/lib/placeholder-images.json';
 

@@ -38,12 +38,14 @@ const extractProductDetailsFlow = ai.defineFlow(
         throw new Error("Missing URL");
       }
 
-      // 1. Follow redirect and fetch HTML using axios
+      // 1. Request with social preview user-agent to get OG tags reliably
       const response = await axios.get(url, {
         maxRedirects: 5,
+        timeout: 8000, // 8-second timeout
         headers: {
-          // Use a common user-agent to avoid being blocked
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+          // This user-agent mimics social media crawlers (like Facebook's)
+          // and often encourages sites to return clean OG meta tags.
+          'User-Agent': 'facebookexternalhit/1.1',
         },
       });
 
@@ -53,22 +55,23 @@ const extractProductDetailsFlow = ai.defineFlow(
       // 2. Load HTML into cheerio
       const $ = cheerio.load(html);
 
-      // 3. Extract data (prioritizing Open Graph tags)
+      // 3. Extract data from Open Graph (OG) meta tags
       const productTitle =
-        $('meta[property="og:title"]').attr('content')?.trim() ||
-        $('title').text()?.trim();
+        $('meta[property="og:title"]').attr('content')?.trim() || null;
         
       const imageUrl =
         $('meta[property="og:image"]').attr('content')?.trim() || null;
 
+      // If we can't get a title, it's a failure
       if (!productTitle) {
          return {
           productTitle: 'Could not extract product title',
-          finalUrl: finalUrl,
+          finalUrl: finalUrl || url,
           imageUrl: null,
         };
       }
 
+      // 4. Return the structured data
       return {
         productTitle,
         finalUrl,

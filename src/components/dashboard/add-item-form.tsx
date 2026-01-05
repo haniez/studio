@@ -98,21 +98,23 @@ export default function AddItemForm({ userId }: { userId: string }) {
       title: "Item Added!",
       description: `Item #${newItemNumber} has been added to your list.`,
     });
-    resetAndClose();
+    handleOpenChange(false);
   };
   
-  const resetAndClose = () => {
-    setOpen(false);
-    setTimeout(() => {
-      setStep(1);
-      setUrl('');
-      setIsLoading(false);
-      setFetchedDetails(null);
-    }, 300);
+  const handleOpenChange = (isOpen: boolean) => {
+    setOpen(isOpen);
+    if (!isOpen) {
+      setTimeout(() => {
+        setStep(1);
+        setUrl('');
+        setIsLoading(false);
+        setFetchedDetails(null);
+      }, 300);
+    }
   }
 
   return (
-    <Dialog open={open} onOpenChange={resetAndClose}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" /> Add Item

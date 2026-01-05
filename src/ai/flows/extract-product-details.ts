@@ -36,6 +36,8 @@ const prompt = ai.definePrompt({
   output: {schema: ExtractProductDetailsOutputSchema},
   prompt: `You are an expert at extracting product information from a webpage URL. Analyze the content of the given URL and extract the product title and the main product image URL.
 
+If you cannot find an image URL, do not include the imageUrl field in your response.
+
 URL: {{{url}}}`,
 });
 

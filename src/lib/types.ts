@@ -1,5 +1,6 @@
 export type Item = {
   id: string;
+  sellerId: string;
   itemNumber: number;
   title: string;
   finalUrl: string;

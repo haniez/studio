@@ -19,6 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { collection, addDoc, getDocs } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { placeholderImages } from '@/lib/placeholder-images.json';
 
 type FetchedDetails = {
   platform: Item['platform'];
@@ -65,15 +66,20 @@ export default function AddItemForm({ userId }: { userId: string }) {
     const itemsRef = collection(firestore, 'users', userId, 'products');
     const itemsSnapshot = await getDocs(itemsRef);
     const newItemNumber = itemsSnapshot.size + 1;
+    const placeholderImage = placeholderImages.find(p => p.id.startsWith('product-'));
 
-    const newItem: Omit<Item, 'id' | 'imageUrl' | 'imageHint' | 'clickThroughRate'> = {
+
+    const newItem: Omit<Item, 'id'> = {
+      sellerId: userId,
       itemNumber: newItemNumber,
       title: fetchedDetails.productTitle,
       finalUrl: fetchedDetails.finalUrl,
       platform: fetchedDetails.platform,
       isActive: true,
       isFeatured: false,
-      ctaLabel: `Buy from ${fetchedDetails.platform}`
+      ctaLabel: `Buy from ${fetchedDetails.platform}`,
+      imageUrl: placeholderImage?.imageUrl || 'https://picsum.photos/seed/1/48/48',
+      imageHint: placeholderImage?.imageHint || 'product photo'
     };
     
     addDocumentNonBlocking(itemsRef, newItem);

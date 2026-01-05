@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, PlusCircle, ShoppingCart } from "lucide-react";
+import { Loader2, PlusCircle, ShoppingCart, Sparkles } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
@@ -22,6 +22,8 @@ import { collection, getDocs, addDoc } from 'firebase/firestore';
 import { extractProductDetails } from '@/ai/flows/extract-product-details';
 import { placeholderImages } from '@/lib/placeholder-images.json';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { generateCaption } from '@/ai/flows/generate-caption';
+import { Textarea } from '../ui/textarea';
 
 
 export default function AddItemForm({ userId }: { userId: string }) {
@@ -29,7 +31,8 @@ export default function AddItemForm({ userId }: { userId: string }) {
   const [step, setStep] = useState(1);
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [fetchedDetails, setFetchedDetails] = useState<AddItemFormFetchedDetails | null>(null);
+  const [isGeneratingCaption, setIsGeneratingCaption] = useState(false);
+  const [fetchedDetails, setFetchedDetails] = useState<Partial<AddItemFormFetchedDetails> | null>(null);
   const { toast } = useToast();
   const firestore = useFirestore();
 
@@ -40,6 +43,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
     }
     
     setIsLoading(true);
+    setFetchedDetails(null);
     
     try {
       const details = await extractProductDetails({ url });
@@ -50,7 +54,6 @@ export default function AddItemForm({ userId }: { userId: string }) {
             title: "Extraction Failed",
             description: "We couldn't automatically get the product details. Please enter them manually.",
         });
-        // We will now proceed to the next step to allow manual entry/correction.
       }
       
       let platform: Item['platform'] = 'Other';
@@ -64,11 +67,14 @@ export default function AddItemForm({ userId }: { userId: string }) {
         platform,
         productTitle: details.productTitle,
         finalUrl: details.finalUrl,
-        imageUrl: placeholderImage?.imageUrl || 'https://picsum.photos/seed/1/400/400',
-        imageHint: placeholderImage?.imageHint || 'product photo'
+        imageUrl: details.imageUrl || placeholderImage?.imageUrl || 'https://picsum.photos/seed/1/400/400',
+        imageHint: placeholderImage?.imageHint || 'product photo',
+        caption: '',
       });
 
       setStep(2);
+      handleGenerateCaption(details.productTitle);
+
     } catch(e) {
       console.error(e);
       toast({
@@ -81,10 +87,28 @@ export default function AddItemForm({ userId }: { userId: string }) {
     }
   };
 
+  const handleGenerateCaption = async (title?: string) => {
+    if (!title || title.startsWith('Could not extract')) return;
+    setIsGeneratingCaption(true);
+    try {
+      const { caption } = await generateCaption({ productTitle: title });
+      setFetchedDetails(prev => prev ? { ...prev, caption } : null);
+    } catch (e) {
+      console.error(e);
+       toast({
+        variant: "default",
+        title: "Could not generate caption",
+        description: "The AI failed to generate a caption. You can write your own."
+      });
+    } finally {
+      setIsGeneratingCaption(false);
+    }
+  };
+
   const handleConfirm = async () => {
-    if (!fetchedDetails || !userId) return;
+    if (!fetchedDetails || !userId || !fetchedDetails.productTitle) return;
     
-    if (!fetchedDetails.productTitle || fetchedDetails.productTitle.startsWith('Could not extract')) {
+    if (fetchedDetails.productTitle.startsWith('Could not extract')) {
        toast({
             variant: "destructive",
             title: "Missing Title",
@@ -101,13 +125,14 @@ export default function AddItemForm({ userId }: { userId: string }) {
       sellerId: userId,
       itemNumber: newItemNumber,
       title: fetchedDetails.productTitle,
-      finalUrl: fetchedDetails.finalUrl,
-      platform: fetchedDetails.platform,
+      finalUrl: fetchedDetails.finalUrl || url,
+      platform: fetchedDetails.platform || 'Other',
       isActive: true,
       isFeatured: false,
-      ctaLabel: `Buy from ${fetchedDetails.platform}`,
+      ctaLabel: `Buy from ${fetchedDetails.platform || 'store'}`,
       imageUrl: fetchedDetails.imageUrl,
       imageHint: fetchedDetails.imageHint,
+      caption: fetchedDetails.caption,
     };
     
     addDocumentNonBlocking(itemsRef, newItem);
@@ -128,6 +153,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
         setStep(1);
         setUrl('');
         setIsLoading(false);
+        setIsGeneratingCaption(false);
         setFetchedDetails(null);
       }, 300);
     }
@@ -140,7 +166,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
           <PlusCircle className="mr-2 h-4 w-4" /> Add Item
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add a New Item</DialogTitle>
           <DialogDescription>
@@ -171,29 +197,56 @@ export default function AddItemForm({ userId }: { userId: string }) {
         {step === 2 && fetchedDetails && (
           <div className="grid gap-4 py-4">
             <div className="space-y-4">
-               <div className="w-24 h-24 mx-auto relative rounded-lg overflow-hidden border">
-                <Image
-                  src={fetchedDetails.imageUrl}
-                  alt={fetchedDetails.productTitle}
-                  fill
-                  className="object-cover"
-                  data-ai-hint={fetchedDetails.imageHint}
-                />
-              </div>
+               {fetchedDetails.imageUrl && (
+                 <div className="w-full h-48 mx-auto relative rounded-lg overflow-hidden border">
+                    <Image
+                      src={fetchedDetails.imageUrl}
+                      alt={fetchedDetails.productTitle || 'Product Image'}
+                      fill
+                      className="object-cover"
+                      data-ai-hint={fetchedDetails.imageHint}
+                    />
+                  </div>
+               )}
               <div>
                 <Label>Product Title</Label>
                 <Input value={fetchedDetails.productTitle} onChange={(e) => setFetchedDetails({...fetchedDetails, productTitle: e.target.value})} />
               </div>
-              <div>
-                <Label>Platform</Label>
-                <div className="flex items-center gap-2 h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm">
-                   <ShoppingCart className="h-4 w-4 text-muted-foreground" /> 
-                  <span>{fetchedDetails.platform}</span>
+               <div>
+                  <Label className="flex items-center gap-2">
+                    AI-Generated Caption
+                    {isGeneratingCaption && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                  </Label>
+                  <Textarea 
+                    placeholder={isGeneratingCaption ? "Generating caption with AI..." : "Could not generate caption."}
+                    value={fetchedDetails.caption} 
+                    onChange={(e) => setFetchedDetails({...fetchedDetails, caption: e.target.value})} 
+                    rows={4}
+                    className="mt-1"
+                  />
+                   <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="mt-1 text-accent"
+                      onClick={() => handleGenerateCaption(fetchedDetails.productTitle)}
+                      disabled={isGeneratingCaption}
+                    >
+                      <Sparkles className="mr-2 h-4 w-4" />
+                      Regenerate
+                   </Button>
+               </div>
+              <div className='flex gap-4'>
+                <div className='flex-1'>
+                  <Label>Platform</Label>
+                  <div className="flex items-center gap-2 h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm">
+                    <ShoppingCart className="h-4 w-4 text-muted-foreground" /> 
+                    <span>{fetchedDetails.platform}</span>
+                  </div>
                 </div>
-              </div>
-              <div>
-                <Label>Final URL</Label>
-                <Input value={fetchedDetails.finalUrl} readOnly />
+                 <div className='flex-1'>
+                  <Label>Final URL</Label>
+                  <Input value={fetchedDetails.finalUrl} readOnly />
+                </div>
               </div>
             </div>
           </div>

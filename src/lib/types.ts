@@ -9,10 +9,11 @@ export type Item = {
   platform: 'Shopee' | 'Lazada' | 'TikTok Shop' | 'Other';
   isActive: boolean;
   isFeatured: boolean;
-  imageUrl?: string;
+  imageUrl?: string | null;
   imageHint?: string;
   clickThroughRate?: number;
   ctaLabel: string;
+  caption?: string;
 };
 
 export type UserPlanId = 'free' | 'pro';
@@ -50,8 +51,9 @@ export type AddItemFormFetchedDetails = {
   productTitle: string;
   finalUrl: string;
   platform: Item['platform'];
-  imageUrl: string;
+  imageUrl: string | null;
   imageHint: string;
+  caption: string;
 };
 
 export const ExtractProductDetailsInputSchema = z.object({
@@ -67,6 +69,11 @@ export const ExtractProductDetailsOutputSchema = z.object({
     .string()
     .url()
     .describe('The final, resolved URL after any redirects.'),
+  imageUrl: z
+    .string()
+    .url()
+    .nullable()
+    .describe('The URL of the main product image, if found.'),
 });
 export type ExtractProductDetailsOutput = z.infer<
   typeof ExtractProductDetailsOutputSchema

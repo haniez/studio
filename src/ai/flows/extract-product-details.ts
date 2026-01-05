@@ -56,12 +56,23 @@ const extractProductDetailsFlow = ai.defineFlow(
       // 3. Extract data (prioritizing Open Graph tags)
       const productTitle =
         $('meta[property="og:title"]').attr('content')?.trim() ||
-        $('title').text()?.trim() ||
-        'Could not extract product title';
+        $('title').text()?.trim();
+        
+      const imageUrl =
+        $('meta[property="og:image"]').attr('content')?.trim() || null;
+
+      if (!productTitle) {
+         return {
+          productTitle: 'Could not extract product title',
+          finalUrl: finalUrl,
+          imageUrl: null,
+        };
+      }
 
       return {
         productTitle,
         finalUrl,
+        imageUrl,
       };
 
     } catch (error: any) {
@@ -70,6 +81,7 @@ const extractProductDetailsFlow = ai.defineFlow(
       return {
         productTitle: 'Could not extract product details due to an error.',
         finalUrl: url,
+        imageUrl: null,
       };
     }
   }

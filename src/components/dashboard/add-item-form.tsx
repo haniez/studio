@@ -18,10 +18,10 @@ import { Loader2, PlusCircle, ShoppingCart } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
-import { collection, getDocs } from 'firebase/firestore';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection, getDocs, addDoc } from 'firebase/firestore';
 import { extractProductDetails } from '@/ai/flows/extract-product-details';
 import { placeholderImages } from '@/lib/placeholder-images.json';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 
 export default function AddItemForm({ userId }: { userId: string }) {
@@ -112,7 +112,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={resetAndClose}>
       <DialogTrigger asChild>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" /> Add Item

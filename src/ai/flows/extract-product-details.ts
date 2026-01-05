@@ -56,17 +56,16 @@ const prompt = ai.definePrompt({
   input: {schema: ExtractProductDetailsInputSchema},
   output: {schema: ExtractProductDetailsOutputSchema},
   tools: [resolveUrl],
-  prompt: `You are an expert at extracting product information from a webpage URL. Your task is to identify the product's title and main image URL.
+  prompt: `You are an expert at extracting product information from a webpage URL. Your task is to identify the product's title.
 
 First, you MUST use the 'resolveUrl' tool to get the final destination URL for the provided URL: {{{url}}}.
 
 Then, analyze the HTML content of the *resolved* URL. To find the product details, use the following strategies:
-1.  **Look for JSON-LD Structured Data**: Find a \`<script type="application/ld+json">\` tag. Inside the JSON, look for a schema of type "Product". The product title is in the "name" property, and the image URL is often in the "image" property.
-2.  **Check Open Graph Tags**: Look for meta tags like \`<meta property="og:title" ...>\` and \`<meta property="og:image" ...>\`.
+1.  **Look for JSON-LD Structured Data**: Find a \`<script type="application/ld+json">\` tag. Inside the JSON, look for a schema of type "Product". The product title is in the "name" property.
+2.  **Check Open Graph Tags**: Look for meta tags like \`<meta property="og:title" ...>\`.
 3.  **Find the Main Heading**: The product title is often inside the main \`<h1>\` tag of the page.
-4.  **Analyze Image Tags**: If you still can't find an image, look for the largest or most prominent \`<img>\` tag that seems to represent the product.
 
-Return the extracted information. The finalUrl in the output must be the one returned by the resolveUrl tool. If you cannot find an image URL, do not include the imageUrl field in your response.`,
+Return the extracted information. The finalUrl in the output must be the one returned by the resolveUrl tool. If you cannot extract a title, return a title of "Could not extract product details".`,
 });
 
 const extractProductDetailsFlow = ai.defineFlow(
@@ -76,14 +75,23 @@ const extractProductDetailsFlow = ai.defineFlow(
     outputSchema: ExtractProductDetailsOutputSchema,
   },
   async (input) => {
-    const { output } = await prompt(input);
-    if (!output) {
-      // If the model returns a null output, handle it gracefully.
+    try {
+      const { output } = await prompt(input);
+      if (!output) {
+        // This is a fallback, but the catch block is more likely to handle schema failures.
+        return {
+          productTitle: 'Could not extract product details.',
+          finalUrl: input.url,
+        };
+      }
+      return output;
+    } catch (error) {
+      console.error('Error in extractProductDetailsFlow:', error);
+      // If the prompt call fails validation (e.g., returns null), catch it here.
       return {
-        productTitle: 'Could not extract product details.',
+        productTitle: 'Could not extract product details due to an error.',
         finalUrl: input.url,
       };
     }
-    return output;
   }
 );

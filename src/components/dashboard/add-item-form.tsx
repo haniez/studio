@@ -17,12 +17,12 @@ import { Loader2, PlusCircle, ShoppingCart } from "lucide-react";
 import type { Item } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
-import { collection, addDoc, serverTimestamp, getDocs } from 'firebase/firestore';
+import { collection, addDoc, getDocs } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 type FetchedDetails = {
   platform: Item['platform'];
-  title: string;
+  productTitle: string;
   finalUrl: string;
 };
 
@@ -41,17 +41,6 @@ export default function AddItemForm({ userId }: { userId: string }) {
       return;
     }
     
-    // This limit check should be against the actual user plan and item count
-    // const userItemsCount = (await getDocs(collection(firestore, 'users', userId, 'products'))).size;
-    // if (user.plan === 'free' && userItemsCount >= 10) {
-    //   toast({
-    //     variant: "destructive",
-    //     title: "Free plan limit reached",
-    //     description: "Upgrade to Pro to add more items.",
-    //   });
-    //   return;
-    // }
-
     setIsLoading(true);
     // Simulate API call to fetch details
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -63,7 +52,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
 
     setFetchedDetails({
       platform,
-      title: 'Sample Fetched Product Title',
+      productTitle: 'Sample Fetched Product Title',
       finalUrl: url,
     });
     setIsLoading(false);
@@ -77,13 +66,14 @@ export default function AddItemForm({ userId }: { userId: string }) {
     const itemsSnapshot = await getDocs(itemsRef);
     const newItemNumber = itemsSnapshot.size + 1;
 
-    const newItem: Omit<Item, 'id' | 'imageUrl' | 'imageHint'> = {
+    const newItem: Omit<Item, 'id' | 'imageUrl' | 'imageHint' | 'clickThroughRate'> = {
       itemNumber: newItemNumber,
-      title: fetchedDetails.title,
-      url: fetchedDetails.finalUrl,
+      title: fetchedDetails.productTitle,
+      finalUrl: fetchedDetails.finalUrl,
       platform: fetchedDetails.platform,
-      status: 'active',
+      isActive: true,
       isFeatured: false,
+      ctaLabel: `Buy from ${fetchedDetails.platform}`
     };
     
     addDocumentNonBlocking(itemsRef, newItem);
@@ -144,7 +134,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
               <Label>Product Title</Label>
-              <Input value={fetchedDetails.title} onChange={(e) => setFetchedDetails({...fetchedDetails, title: e.target.value})} />
+              <Input value={fetchedDetails.productTitle} onChange={(e) => setFetchedDetails({...fetchedDetails, productTitle: e.target.value})} />
             </div>
             <div className="space-y-2">
               <Label>Platform</Label>

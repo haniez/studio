@@ -2,13 +2,14 @@ export type Item = {
   id: string;
   itemNumber: number;
   title: string;
-  url: string;
+  finalUrl: string;
   platform: 'Shopee' | 'Lazada' | 'TikTok Shop' | 'Other';
-  status: 'active' | 'archived';
+  isActive: boolean;
   isFeatured: boolean;
-  imageUrl: string;
-  imageHint: string;
+  imageUrl?: string;
+  imageHint?: string;
   clickThroughRate?: number;
+  ctaLabel: string;
 };
 
 export type UserPlan = 'free' | 'pro';

@@ -30,7 +30,7 @@ export default function ItemsTable({ userId }: { userId: string }) {
 
   const handleStatusChange = async (itemId: string, newStatus: boolean) => {
     const itemRef = doc(firestore, 'users', userId, 'products', itemId);
-    await updateDoc(itemRef, { status: newStatus ? 'active' : 'archived' });
+    await updateDoc(itemRef, { isActive: newStatus });
   };
   
   const handleFeatureChange = async (itemId: string, newFeatured: boolean) => {
@@ -79,7 +79,7 @@ export default function ItemsTable({ userId }: { userId: string }) {
             <TableCell>
               <div className="flex items-center gap-4">
                 <Image
-                  src={item.imageUrl}
+                  src={item.imageUrl || 'https://picsum.photos/seed/1/48/48'}
                   alt={item.title}
                   width={48}
                   height={48}
@@ -96,11 +96,11 @@ export default function ItemsTable({ userId }: { userId: string }) {
               <div className="flex items-center gap-2">
                  <Switch
                   id={`status-${item.id}`}
-                  checked={item.status === 'active'}
+                  checked={item.isActive}
                   onCheckedChange={(checked) => handleStatusChange(item.id, checked)}
                 />
-                <Badge variant={item.status === 'active' ? 'default' : 'secondary'}>
-                  {item.status === 'active' ? 'Active' : 'Archived'}
+                <Badge variant={item.isActive ? 'default' : 'secondary'}>
+                  {item.isActive ? 'Active' : 'Archived'}
                 </Badge>
               </div>
             </TableCell>
@@ -109,7 +109,7 @@ export default function ItemsTable({ userId }: { userId: string }) {
                 id={`featured-${item.id}`}
                 checked={item.isFeatured}
                 onCheckedChange={(checked) => handleFeatureChange(item.id, checked)}
-                disabled={item.status === 'archived'}
+                disabled={!item.isActive}
               />
             </TableCell>
             <TableCell className="text-right">

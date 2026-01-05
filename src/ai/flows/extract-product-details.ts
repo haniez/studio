@@ -75,8 +75,15 @@ const extractProductDetailsFlow = ai.defineFlow(
     inputSchema: ExtractProductDetailsInputSchema,
     outputSchema: ExtractProductDetailsOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
+  async (input) => {
+    const { output } = await prompt(input);
+    if (!output) {
+      // If the model returns a null output, handle it gracefully.
+      return {
+        productTitle: 'Could not extract product details.',
+        finalUrl: input.url,
+      };
+    }
+    return output;
   }
 );

@@ -41,3 +41,13 @@ export type EventLog = {
   eventType: 'click';
   eventTime: Date;
 }
+
+
+// AI Flow related types
+export type AddItemFormFetchedDetails = {
+  productTitle: string;
+  finalUrl: string;
+  platform: Item['platform'];
+  imageUrl: string;
+  imageHint: string;
+};

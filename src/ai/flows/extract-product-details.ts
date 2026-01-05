@@ -20,6 +20,7 @@ const ExtractProductDetailsOutputSchema = z.object({
   productTitle: z.string().describe('The extracted title of the product.'),
   imageUrl: z.string().url().optional().describe('The URL of the main product image.'),
   imageHint: z.string().optional().describe('A hint for the AI to find a similar image.'),
+  finalUrl: z.string().url().describe('The final, resolved URL after any redirects.'),
 });
 export type ExtractProductDetailsOutput = z.infer<typeof ExtractProductDetailsOutputSchema>;
 
@@ -30,15 +31,47 @@ export async function extractProductDetails(
   return extractProductDetailsFlow(input);
 }
 
+const resolveUrl = ai.defineTool(
+  {
+    name: 'resolveUrl',
+    description: 'Resolves a given URL, following any redirects, and returns the final destination URL.',
+    inputSchema: z.object({ url: z.string().url() }),
+    outputSchema: z.object({ finalUrl: z.string().url() }),
+  },
+  async ({ url }) => {
+    try {
+      const response = await fetch(url, { method: 'HEAD', redirect: 'follow' });
+      return { finalUrl: response.url };
+    } catch (error) {
+      console.error('Error resolving URL:', error);
+      // If HEAD fails, try GET as a fallback for servers that don't support it.
+      try {
+        const response = await fetch(url, { redirect: 'follow' });
+        return { finalUrl: response.url };
+      } catch (e) {
+         console.error('Error resolving URL with GET:', e);
+         // If all fails, return the original URL
+         return { finalUrl: url };
+      }
+    }
+  }
+);
+
+
 const prompt = ai.definePrompt({
   name: 'extractProductDetailsPrompt',
   input: {schema: ExtractProductDetailsInputSchema},
   output: {schema: ExtractProductDetailsOutputSchema},
-  prompt: `You are an expert at extracting product information from a webpage URL. Analyze the content of the given URL and extract the product title and the main product image URL.
+  tools: [resolveUrl],
+  prompt: `You are an expert at extracting product information from a webpage URL.
+  
+First, you MUST use the 'resolveUrl' tool to get the final destination URL for the provided URL: {{{url}}}.
 
-If you cannot find an image URL, do not include the imageUrl field in your response.
+Then, analyze the content of the *resolved* URL and extract the product title, the main product image URL, and a hint for the AI to find a similar image.
 
-URL: {{{url}}}`,
+The finalUrl in the output must be the one returned by the resolveUrl tool.
+
+If you cannot find an image URL, do not include the imageUrl field in your response.`,
 });
 
 const extractProductDetailsFlow = ai.defineFlow(

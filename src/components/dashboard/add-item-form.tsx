@@ -45,16 +45,16 @@ export default function AddItemForm({ userId }: { userId: string }) {
       const details = await extractProductDetails({ url });
       
       let platform: Item['platform'] = 'Other';
-      if (url.includes('shopee')) platform = 'Shopee';
-      if (url.includes('lazada')) platform = 'Lazada';
-      if (url.includes('tiktok')) platform = 'TikTok Shop';
+      if (details.finalUrl.includes('shopee')) platform = 'Shopee';
+      if (details.finalUrl.includes('lazada')) platform = 'Lazada';
+      if (details.finalUrl.includes('tiktok')) platform = 'TikTok Shop';
       
       const placeholderImage = placeholderImages.find(p => p.id.startsWith('product-'));
 
       setFetchedDetails({
         platform,
         productTitle: details.productTitle,
-        finalUrl: url,
+        finalUrl: details.finalUrl,
         imageUrl: details.imageUrl || placeholderImage?.imageUrl || 'https://picsum.photos/seed/1/400/400',
         imageHint: details.imageHint || placeholderImage?.imageHint || 'product photo'
       });

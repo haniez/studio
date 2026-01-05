@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useState } from 'react';
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, PlusCircle, ShoppingCart } from "lucide-react";
-import type { User, Item } from '@/lib/types';
+import type { Item } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { useFirestore } from '@/firebase';
+import { collection, addDoc, serverTimestamp, getDocs } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 type FetchedDetails = {
   platform: Item['platform'];
@@ -23,31 +26,34 @@ type FetchedDetails = {
   finalUrl: string;
 };
 
-export default function AddItemForm({ user }: { user: User }) {
+export default function AddItemForm({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(1);
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [fetchedDetails, setFetchedDetails] = useState<FetchedDetails | null>(null);
   const { toast } = useToast();
+  const firestore = useFirestore();
 
   const handleFetchDetails = async () => {
     if (!url) {
       toast({ variant: "destructive", title: "URL cannot be empty." });
       return;
     }
-
-    if (user.plan === 'free' && user.items.length >= 10) {
-      toast({
-        variant: "destructive",
-        title: "Free plan limit reached",
-        description: "Upgrade to Pro to add more items.",
-      });
-      return;
-    }
+    
+    // This limit check should be against the actual user plan and item count
+    // const userItemsCount = (await getDocs(collection(firestore, 'users', userId, 'products'))).size;
+    // if (user.plan === 'free' && userItemsCount >= 10) {
+    //   toast({
+    //     variant: "destructive",
+    //     title: "Free plan limit reached",
+    //     description: "Upgrade to Pro to add more items.",
+    //   });
+    //   return;
+    // }
 
     setIsLoading(true);
-    // Simulate API call
+    // Simulate API call to fetch details
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     let platform: Item['platform'] = 'Other';
@@ -64,11 +70,27 @@ export default function AddItemForm({ user }: { user: User }) {
     setStep(2);
   };
 
-  const handleConfirm = () => {
-    // Here you would typically call a server action to save the item
+  const handleConfirm = async () => {
+    if (!fetchedDetails || !userId) return;
+
+    const itemsRef = collection(firestore, 'users', userId, 'products');
+    const itemsSnapshot = await getDocs(itemsRef);
+    const newItemNumber = itemsSnapshot.size + 1;
+
+    const newItem: Omit<Item, 'id' | 'imageUrl' | 'imageHint'> = {
+      itemNumber: newItemNumber,
+      title: fetchedDetails.title,
+      url: fetchedDetails.finalUrl,
+      platform: fetchedDetails.platform,
+      status: 'active',
+      isFeatured: false,
+    };
+    
+    addDocumentNonBlocking(itemsRef, newItem);
+
     toast({
       title: "Item Added!",
-      description: `Item #${user.items.length + 1} has been added to your list.`,
+      description: `Item #${newItemNumber} has been added to your list.`,
     });
     resetAndClose();
   };
@@ -122,7 +144,7 @@ export default function AddItemForm({ user }: { user: User }) {
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
               <Label>Product Title</Label>
-              <Input value={fetchedDetails.title} readOnly />
+              <Input value={fetchedDetails.title} onChange={(e) => setFetchedDetails({...fetchedDetails, title: e.target.value})} />
             </div>
             <div className="space-y-2">
               <Label>Platform</Label>

@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import {
   Table,
@@ -15,45 +15,49 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { MoreHorizontal, Copy } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import type { User, Item } from '@/lib/types';
+import type { Item } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc, updateDoc } from 'firebase/firestore';
 
-export default function ItemsTable({ user }: { user: User }) {
-  const [items, setItems] = useState<Item[]>(user.items);
+export default function ItemsTable({ userId }: { userId: string }) {
+  const firestore = useFirestore();
+  const itemsRef = useMemoFirebase(() => collection(firestore, 'users', userId, 'products'), [firestore, userId]);
+  const { data: items, isLoading } = useCollection<Item>(itemsRef);
   const { toast } = useToast();
+  // We need to know the user's plan to enforce limits. This should come from user data.
+  const userPlan = 'pro'; // Hardcoded for now, should be dynamic
 
-  const handleStatusChange = (itemId: string, newStatus: boolean) => {
-    setItems(prevItems =>
-      prevItems.map(item =>
-        item.id === itemId ? { ...item, status: newStatus ? 'active' : 'archived' } : item
-      )
-    );
+  const handleStatusChange = async (itemId: string, newStatus: boolean) => {
+    const itemRef = doc(firestore, 'users', userId, 'products', itemId);
+    await updateDoc(itemRef, { status: newStatus ? 'active' : 'archived' });
   };
   
-  const handleFeatureChange = (itemId: string, newFeatured: boolean) => {
-    const featuredCount = items.filter(item => item.isFeatured).length;
-    const planLimit = user.plan === 'pro' ? 3 : 1;
+  const handleFeatureChange = async (itemId: string, newFeatured: boolean) => {
+    const featuredCount = items?.filter(item => item.isFeatured).length || 0;
+    const planLimit = userPlan === 'pro' ? 3 : 1;
 
     if (newFeatured && featuredCount >= planLimit) {
       toast({
         variant: "destructive",
-        title: `${user.plan === 'pro' ? 'Pro' : 'Free'} plan limit reached`,
+        title: `${userPlan === 'pro' ? 'Pro' : 'Free'} plan limit reached`,
         description: `You can only feature ${planLimit} item(s).`,
       });
       return;
     }
     
-    setItems(prevItems =>
-      prevItems.map(item =>
-        item.id === itemId ? { ...item, isFeatured: newFeatured } : item
-      )
-    );
+    const itemRef = doc(firestore, 'users', userId, 'products', itemId);
+    await updateDoc(itemRef, { isFeatured: newFeatured });
   };
 
   const copyLink = (itemNumber: number) => {
     navigator.clipboard.writeText(`Item #${itemNumber}`);
     toast({ title: "Copied to clipboard!", description: `Reference "Item #${itemNumber}" in your posts.` });
   };
+  
+  if (isLoading) {
+    return <p>Loading items...</p>
+  }
 
   return (
     <Table>
@@ -67,7 +71,7 @@ export default function ItemsTable({ user }: { user: User }) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {items.map((item) => (
+        {items?.map((item) => (
           <TableRow key={item.id}>
             <TableCell className="font-medium text-lg">
               {item.itemNumber}
@@ -80,7 +84,7 @@ export default function ItemsTable({ user }: { user: User }) {
                   width={48}
                   height={48}
                   className="rounded-md object-cover"
-                  data-ai-hint={item.imageHint}
+                  data-ai-hint={item.imageHint || 'product photo'}
                 />
                 <div>
                   <div className="font-medium">{item.title}</div>

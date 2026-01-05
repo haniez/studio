@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,6 +26,8 @@ type FetchedDetails = {
   platform: Item['platform'];
   productTitle: string;
   finalUrl: string;
+  imageUrl: string;
+  imageHint: string;
 };
 
 export default function AddItemForm({ userId }: { userId: string }) {
@@ -50,11 +53,15 @@ export default function AddItemForm({ userId }: { userId: string }) {
     if (url.includes('shopee')) platform = 'Shopee';
     if (url.includes('lazada')) platform = 'Lazada';
     if (url.includes('tiktok')) platform = 'TikTok Shop';
+    
+    const placeholderImage = placeholderImages.find(p => p.id.startsWith('product-'));
 
     setFetchedDetails({
       platform,
       productTitle: 'Sample Fetched Product Title',
       finalUrl: url,
+      imageUrl: placeholderImage?.imageUrl || 'https://picsum.photos/seed/1/400/400',
+      imageHint: placeholderImage?.imageHint || 'product photo'
     });
     setIsLoading(false);
     setStep(2);
@@ -66,9 +73,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
     const itemsRef = collection(firestore, 'users', userId, 'products');
     const itemsSnapshot = await getDocs(itemsRef);
     const newItemNumber = itemsSnapshot.size + 1;
-    const placeholderImage = placeholderImages.find(p => p.id.startsWith('product-'));
-
-
+    
     const newItem: Omit<Item, 'id'> = {
       sellerId: userId,
       itemNumber: newItemNumber,
@@ -78,8 +83,8 @@ export default function AddItemForm({ userId }: { userId: string }) {
       isActive: true,
       isFeatured: false,
       ctaLabel: `Buy from ${fetchedDetails.platform}`,
-      imageUrl: placeholderImage?.imageUrl || 'https://picsum.photos/seed/1/48/48',
-      imageHint: placeholderImage?.imageHint || 'product photo'
+      imageUrl: fetchedDetails.imageUrl,
+      imageHint: fetchedDetails.imageHint,
     };
     
     addDocumentNonBlocking(itemsRef, newItem);
@@ -138,20 +143,31 @@ export default function AddItemForm({ userId }: { userId: string }) {
 
         {step === 2 && fetchedDetails && (
           <div className="grid gap-4 py-4">
-            <div className="space-y-2">
-              <Label>Product Title</Label>
-              <Input value={fetchedDetails.productTitle} onChange={(e) => setFetchedDetails({...fetchedDetails, productTitle: e.target.value})} />
-            </div>
-            <div className="space-y-2">
-              <Label>Platform</Label>
-              <div className="flex items-center gap-2 h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm">
-                 <ShoppingCart className="h-4 w-4 text-muted-foreground" /> 
-                <span>{fetchedDetails.platform}</span>
+            <div className="space-y-4">
+               <div className="w-full aspect-square relative rounded-lg overflow-hidden border">
+                <Image
+                  src={fetchedDetails.imageUrl}
+                  alt={fetchedDetails.productTitle}
+                  fill
+                  className="object-cover"
+                  data-ai-hint={fetchedDetails.imageHint}
+                />
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Final URL</Label>
-              <Input value={fetchedDetails.finalUrl} readOnly />
+              <div>
+                <Label>Product Title</Label>
+                <Input value={fetchedDetails.productTitle} onChange={(e) => setFetchedDetails({...fetchedDetails, productTitle: e.target.value})} />
+              </div>
+              <div>
+                <Label>Platform</Label>
+                <div className="flex items-center gap-2 h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm">
+                   <ShoppingCart className="h-4 w-4 text-muted-foreground" /> 
+                  <span>{fetchedDetails.platform}</span>
+                </div>
+              </div>
+              <div>
+                <Label>Final URL</Label>
+                <Input value={fetchedDetails.finalUrl} readOnly />
+              </div>
             </div>
           </div>
         )}

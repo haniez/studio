@@ -17,7 +17,7 @@ import {
   type ExtractProductDetailsOutput,
 } from '@/lib/types';
 import axios from 'axios';
-import cheerio from 'cheerio';
+import * as cheerio from 'cheerio';
 
 export async function extractProductDetails(
   input: ExtractProductDetailsInput

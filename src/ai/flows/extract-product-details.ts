@@ -65,7 +65,12 @@ const getPageContent = ai.defineTool(
         return {content: `Error: Could not fetch content. Status: ${response.status}`};
       }
       const content = await response.text();
-      return {content};
+      // Basic santization to remove some script/style tags to reduce token count
+      const sanitizedContent = content
+        .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+        .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+        .replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi, '');
+      return {content: sanitizedContent};
     } catch (error: any) {
       console.error('Error fetching page content:', error);
       return {content: `Error: ${error.message}`};
@@ -78,18 +83,14 @@ const prompt = ai.definePrompt({
   input: {schema: ExtractProductDetailsInputSchema},
   output: {schema: ExtractProductDetailsOutputSchema},
   tools: [resolveUrl, getPageContent],
-  prompt: `You are an expert at extracting product information from a webpage URL. Your task is to identify the product's title.
+  prompt: `You are an expert at extracting a product title from a webpage URL.
 
-You have two tools: 'resolveUrl' and 'getPageContent'.
-
-1.  First, you MUST use the 'resolveUrl' tool to get the final destination URL for the provided URL: {{{url}}}.
-2.  Second, you MUST use the 'getPageContent' tool with the *resolved* URL from step 1 to get the page's HTML content.
-3.  Finally, analyze the fetched HTML content to find the product title. Use the following strategies in order:
-    - **Look for JSON-LD Structured Data**: Find a \`<script type="application/ld+json">\` tag. Inside the JSON, look for a schema of type "Product". The product title is in the "name" property.
-    - **Check Open Graph Tags**: Look for a meta tag like \`<meta property="og:title" ...>\`.
-    - **Find the Main Heading**: Look for the content inside the main \`<h1>\` tag of the page.
-
-Return the extracted information. The finalUrl in the output must be the one returned by the resolveUrl tool. If you cannot extract a title after analyzing the content, return a title of "Could not extract product title".`,
+Follow these steps precisely:
+1. Use the 'resolveUrl' tool to get the final URL for the user's input: {{{url}}}.
+2. Take the 'finalUrl' from step 1 and use the 'getPageContent' tool to fetch the page's HTML.
+3. Analyze the returned HTML content to find the product title. The most reliable sources are the page's \`<h1>\` tag or the \`<title>\` tag.
+4. Return the extracted product title and the final URL.
+5. If you cannot find a title after analyzing the content, you MUST return "Could not extract product title" for the productTitle field. Do not leave it blank.`,
 });
 
 const extractProductDetailsFlow = ai.defineFlow(

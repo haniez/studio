@@ -48,12 +48,9 @@ export default function AddItemForm({ userId }: { userId: string }) {
          toast({
             variant: "destructive",
             title: "Extraction Failed",
-            description: "We couldn't automatically get the product details. This can happen with complex pages. Please enter the details manually.",
+            description: "We couldn't automatically get the product details. Please enter them manually.",
         });
-        // We can enhance this later to allow manual entry.
-        // For now, we stop the process.
-        setIsLoading(false);
-        return;
+        // We will now proceed to the next step to allow manual entry/correction.
       }
       
       let platform: Item['platform'] = 'Other';
@@ -67,8 +64,8 @@ export default function AddItemForm({ userId }: { userId: string }) {
         platform,
         productTitle: details.productTitle,
         finalUrl: details.finalUrl,
-        imageUrl: details.imageUrl || placeholderImage?.imageUrl || 'https://picsum.photos/seed/1/400/400',
-        imageHint: details.imageHint || placeholderImage?.imageHint || 'product photo'
+        imageUrl: placeholderImage?.imageUrl || 'https://picsum.photos/seed/1/400/400',
+        imageHint: placeholderImage?.imageHint || 'product photo'
       });
 
       setStep(2);
@@ -86,6 +83,15 @@ export default function AddItemForm({ userId }: { userId: string }) {
 
   const handleConfirm = async () => {
     if (!fetchedDetails || !userId) return;
+    
+    if (!fetchedDetails.productTitle || fetchedDetails.productTitle.startsWith('Could not extract')) {
+       toast({
+            variant: "destructive",
+            title: "Missing Title",
+            description: "Please enter a product title before adding the item.",
+        });
+        return;
+    }
 
     const itemsRef = collection(firestore, 'users', userId, 'products');
     const itemsSnapshot = await getDocs(itemsRef);

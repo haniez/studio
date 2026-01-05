@@ -63,15 +63,6 @@ export type ExtractProductDetailsInput = z.infer<
 
 export const ExtractProductDetailsOutputSchema = z.object({
   productTitle: z.string().describe('The extracted title of the product.'),
-  imageUrl: z
-    .string()
-    .url()
-    .optional()
-    .describe('The URL of the main product image.'),
-  imageHint: z
-    .string()
-    .optional()
-    .describe('A hint for the AI to find a similar image.'),
   finalUrl: z
     .string()
     .url()

@@ -43,6 +43,18 @@ export default function AddItemForm({ userId }: { userId: string }) {
     
     try {
       const details = await extractProductDetails({ url });
+
+      if (details.productTitle.startsWith('Could not extract')) {
+         toast({
+            variant: "destructive",
+            title: "Extraction Failed",
+            description: "We couldn't automatically get the product details. This can happen with complex pages. Please enter the details manually.",
+        });
+        // We can enhance this later to allow manual entry.
+        // For now, we stop the process.
+        setIsLoading(false);
+        return;
+      }
       
       let platform: Item['platform'] = 'Other';
       if (details.finalUrl.includes('shopee')) platform = 'Shopee';
@@ -65,7 +77,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
       toast({
         variant: "destructive",
         title: "Could not fetch details",
-        description: "There was an issue fetching the product details from the URL."
+        description: "An unexpected error occurred while fetching product details."
       });
     } finally {
       setIsLoading(false);

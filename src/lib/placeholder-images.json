@@ -1,3 +1,46 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "product-1",
+      "description": "A stylish wireless headphone",
+      "imageUrl": "https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxoZWFkcGhvbmV8ZW58MHx8fHwxNzY3NjQ3ODI2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "headphone"
+    },
+    {
+      "id": "product-2",
+      "description": "A modern smartwatch with a black band",
+      "imageUrl": "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxzbWFydHdhdGNofGVufDB8fHx8MTc2NzYzNzUwMHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "smartwatch"
+    },
+    {
+      "id": "product-3",
+      "description": "A compact digital camera",
+      "imageUrl": "https://images.unsplash.com/photo-1516961642265-531546e84af2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxjYW1lcmF8ZW58MHx8fHwxNzY3NjAzMDUwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "camera"
+    },
+    {
+      "id": "product-4",
+      "description": "A portable bluetooth speaker",
+      "imageUrl": "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxzcGVha2VyfGVufDB8fHx8MTc2NzYyMDE0OHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "speaker"
+    },
+    {
+      "id": "product-5",
+      "description": "Ergonomic wireless mouse",
+      "imageUrl": "https://images.unsplash.com/photo-1626456246585-13acf937be12?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8bW91c2V8ZW58MHx8fHwxNzY3NjMxODE3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "mouse"
+    },
+    {
+      "id": "user-avatar-1",
+      "description": "Avatar for user acme",
+      "imageUrl": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwZXJzb24lMjBwb3J0cmFpdHxlbnwwfHx8fDE3Njc2MzU5OTV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person portrait"
+    },
+    {
+      "id": "public-profile-mockup",
+      "description": "Mockup of LinkItem public profile page",
+      "imageUrl": "https://images.unsplash.com/photo-1559028012-481c04fa702d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx3ZWJzaXRlJTIwdWl8ZW58MHx8fHwxNzY3NjM2MTcwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "website ui"
+    }
+  ]
 }

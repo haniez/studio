@@ -1,0 +1,158 @@
+"use client";
+
+import { useState } from 'react';
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Loader2, PlusCircle, ShoppingCart } from "lucide-react";
+import type { User, Item } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
+
+type FetchedDetails = {
+  platform: Item['platform'];
+  title: string;
+  finalUrl: string;
+};
+
+export default function AddItemForm({ user }: { user: User }) {
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState(1);
+  const [url, setUrl] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [fetchedDetails, setFetchedDetails] = useState<FetchedDetails | null>(null);
+  const { toast } = useToast();
+
+  const handleFetchDetails = async () => {
+    if (!url) {
+      toast({ variant: "destructive", title: "URL cannot be empty." });
+      return;
+    }
+
+    if (user.plan === 'free' && user.items.length >= 10) {
+      toast({
+        variant: "destructive",
+        title: "Free plan limit reached",
+        description: "Upgrade to Pro to add more items.",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    let platform: Item['platform'] = 'Other';
+    if (url.includes('shopee')) platform = 'Shopee';
+    if (url.includes('lazada')) platform = 'Lazada';
+    if (url.includes('tiktok')) platform = 'TikTok Shop';
+
+    setFetchedDetails({
+      platform,
+      title: 'Sample Fetched Product Title',
+      finalUrl: url,
+    });
+    setIsLoading(false);
+    setStep(2);
+  };
+
+  const handleConfirm = () => {
+    // Here you would typically call a server action to save the item
+    toast({
+      title: "Item Added!",
+      description: `Item #${user.items.length + 1} has been added to your list.`,
+    });
+    resetAndClose();
+  };
+  
+  const resetAndClose = () => {
+    setOpen(false);
+    setTimeout(() => {
+      setStep(1);
+      setUrl('');
+      setIsLoading(false);
+      setFetchedDetails(null);
+    }, 300);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button>
+          <PlusCircle className="mr-2 h-4 w-4" /> Add Item
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Add a New Item</DialogTitle>
+          <DialogDescription>
+            {step === 1 
+              ? "Paste an affiliate link to get started. We'll extract the details."
+              : "Review the extracted details and confirm to add the item."
+            }
+          </DialogDescription>
+        </DialogHeader>
+        
+        {step === 1 && (
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="url" className="text-right">
+                URL
+              </Label>
+              <Input
+                id="url"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                className="col-span-3"
+                placeholder="https://shopee.com/product/..."
+              />
+            </div>
+          </div>
+        )}
+
+        {step === 2 && fetchedDetails && (
+          <div className="grid gap-4 py-4">
+            <div className="space-y-2">
+              <Label>Product Title</Label>
+              <Input value={fetchedDetails.title} readOnly />
+            </div>
+            <div className="space-y-2">
+              <Label>Platform</Label>
+              <div className="flex items-center gap-2 h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm">
+                 <ShoppingCart className="h-4 w-4 text-muted-foreground" /> 
+                <span>{fetchedDetails.platform}</span>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Final URL</Label>
+              <Input value={fetchedDetails.finalUrl} readOnly />
+            </div>
+          </div>
+        )}
+
+        <DialogFooter>
+          {step === 1 && (
+            <Button onClick={handleFetchDetails} disabled={isLoading}>
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Fetch Details
+            </Button>
+          )}
+          {step === 2 && (
+             <div className='flex justify-end gap-2 w-full'>
+                <Button variant="ghost" onClick={() => setStep(1)}>Back</Button>
+                <Button onClick={handleConfirm}>Confirm & Add Item</Button>
+             </div>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

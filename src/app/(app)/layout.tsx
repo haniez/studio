@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import HydrationSafe from '@/components/hydration-safe';
 import { useUser } from '@/firebase/auth/use-user';
@@ -211,12 +211,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="flex flex-col p-0">
-                <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+                <SheetHeader className="p-4 border-b">
+                   <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
                    <Link href="/" className="flex items-center gap-2 font-semibold">
                       <Logo className="h-6 w-6" />
                       <span className="">LinkItem</span>
                   </Link>
-                </div>
+                </SheetHeader>
                  <div className="flex-1 py-4 px-2">
                   <MainNav />
                 </div>

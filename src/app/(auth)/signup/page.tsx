@@ -76,7 +76,8 @@ export default function SignupPage() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
       if (user) {
-        const googleUsername = user.email?.split('@')[0] || user.uid;
+        // Force the username to 'piann' for testing purposes
+        const googleUsername = 'piann';
         await createUserData(user, googleUsername, true);
       }
     } catch (error) {

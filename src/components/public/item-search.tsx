@@ -1,10 +1,9 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import Image from 'next/image';
+import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, ShoppingCart, X } from 'lucide-react';
+import { Search, ShoppingCart, ExternalLink, X } from 'lucide-react';
 import type { Item } from '@/lib/types';
 import {
   Dialog,
@@ -12,92 +11,94 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog';
 
 export default function ItemSearch({ items }: { items: Item[] }) {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedItem, setSelectedItem] = useState<Item | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filteredItem, setFilteredItem] = useState<Item | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const numericSearchTerm = parseInt(searchTerm.replace('#', ''));
-    if (isNaN(numericSearchTerm)) return;
+    const query = searchQuery.replace('#', '').trim();
+    if (!query) return;
 
     const foundItem = items.find(
-      (item) => item.itemNumber === numericSearchTerm
+      (item) => item.itemNumber.toString() === query
     );
-    setSelectedItem(foundItem || null);
+    if (foundItem) {
+      setFilteredItem(foundItem);
+      setIsDialogOpen(true);
+    } else {
+      setFilteredItem(null);
+      // Optionally, show a "not found" toast or message
+    }
   };
-
-  const clearSearch = () => {
-    setSearchTerm('');
-    setSelectedItem(null);
-  };
-
-  const isSearching = !!selectedItem;
+  
+  const handleDialogClose = () => {
+    setIsDialogOpen(false);
+    setSearchQuery('');
+    setFilteredItem(null);
+  }
 
   return (
-    <div className="w-full">
-      <form onSubmit={handleSearch} className="flex gap-2 mb-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder="Search by item number (e.g., 20)"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10 text-base"
-          />
-          {searchTerm && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
-              onClick={clearSearch}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
+    <>
+      <form onSubmit={handleSearch} className="flex flex-col gap-4">
+        <label htmlFor="item-search" className="text-center font-medium text-lg">
+          Looking for an item?
+        </label>
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+              id="item-search"
+              type="search"
+              placeholder="Enter item number (e.g. 20)"
+              className="pl-10 text-base"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <Button type="submit" className="w-28">
+            Search
+          </Button>
         </div>
-        <Button type="submit" className="px-6">
-          Search
-        </Button>
+        <p className="text-center text-sm text-muted-foreground">
+          Find items your favorite seller mentioned by their item number.
+        </p>
       </form>
-      
-      {isSearching && selectedItem && (
-        <Dialog open={isSearching} onOpenChange={() => setSelectedItem(null)}>
-          <DialogContent>
+
+      {filteredItem && (
+        <Dialog open={isDialogOpen} onOpenChange={handleDialogClose}>
+          <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>{selectedItem.title}</DialogTitle>
+              <DialogTitle>{filteredItem.title}</DialogTitle>
               <DialogDescription>
-                Item #{selectedItem.itemNumber}
+                Item #{filteredItem.itemNumber} - Ready to purchase from {filteredItem.platform}.
               </DialogDescription>
             </DialogHeader>
             <div className="py-4">
-                {selectedItem.imageUrl && (
-                    <Image 
-                        src={selectedItem.imageUrl}
-                        alt={selectedItem.title}
-                        width={400}
-                        height={400}
-                        className="w-full h-auto object-cover rounded-lg mb-4"
-                        data-ai-hint={selectedItem.imageHint}
-                    />
+                {filteredItem.caption && (
+                    <p className="text-sm text-muted-foreground italic mb-4 p-3 bg-secondary rounded-md">
+                        &quot;{filteredItem.caption}&quot;
+                    </p>
                 )}
-                 {selectedItem.caption && (
-                    <p className="text-muted-foreground mb-4">{selectedItem.caption}</p>
-                )}
-            </div>
-            <Button asChild className="w-full">
-                <a href={selectedItem.finalUrl} target="_blank" rel="noopener noreferrer">
-                    <ShoppingCart className="mr-2"/>
-                    {selectedItem.ctaLabel}
+                <Button asChild className="w-full">
+                <a href={filteredItem.finalUrl} target="_blank" rel="noopener noreferrer">
+                    {filteredItem.ctaLabel}
+                    <ExternalLink className="ml-2 h-4 w-4" />
                 </a>
-            </Button>
+                </Button>
+            </div>
+            <DialogFooter>
+                <p className="text-xs text-muted-foreground/80 w-full text-center">
+                    Note: This is an affiliate link. Clicking it will take you to an external website.
+                </p>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       )}
-    </div>
+    </>
   );
 }

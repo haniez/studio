@@ -1,4 +1,4 @@
-'use client';
+'use server';
 
 import { notFound } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -6,82 +6,46 @@ import ItemSearch from '@/components/public/item-search';
 import FeaturedItems from '@/components/public/featured-items';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
-import { useFirestore } from '@/firebase';
 import type { UserProfile, Item } from '@/lib/types';
-import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { initializeFirebase } from '@/firebase/server';
 import { Skeleton } from '@/components/ui/skeleton';
 
 type Props = {
   params: { username: string };
 };
 
-export default function UserPublicPage({ params }: Props) {
-  const username = params.username;
-  const firestore = useFirestore();
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [items, setItems] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [notFoundUser, setNotFoundUser] = useState(false);
+async function getUserAndItems(username: string): Promise<{ user: UserProfile | null; items: Item[] }> {
+  try {
+    const { firestore } = initializeFirebase();
+    const usersRef = firestore.collection('users');
+    const q = usersRef.where('username', '==', username).limit(1);
+    const querySnapshot = await q.get();
 
-  useEffect(() => {
-    if (!firestore || !username) return;
+    if (querySnapshot.empty) {
+      return { user: null, items: [] };
+    }
 
-    const fetchUserAndItems = async () => {
-      setLoading(true);
-      const usersRef = collection(firestore, 'users');
-      const q = query(usersRef, where('username', '==', username), limit(1));
-      
-      try {
-        const querySnapshot = await getDocs(q);
+    const userDoc = querySnapshot.docs[0];
+    const user = { id: userDoc.id, ...userDoc.data() } as UserProfile;
 
-        if (querySnapshot.empty) {
-          setNotFoundUser(true);
-          return;
-        }
+    const itemsRef = firestore.collection(`users/${user.id}/products`);
+    const itemsSnapshot = await itemsRef.where('isActive', '==', true).get();
+    const items = itemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Item));
 
-        const userDoc = querySnapshot.docs[0];
-        const userData = { id: userDoc.id, ...userDoc.data() } as UserProfile;
-        setUser(userData);
-
-        if (userData.id) {
-          const itemsRef = collection(firestore, `users/${userData.id}/products`);
-          const itemsSnapshot = await getDocs(query(itemsRef, where('isActive', '==', true)));
-          const itemsData = itemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Item));
-          setItems(itemsData);
-        }
-
-      } catch (error) {
-        console.error("Error fetching user data:", error);
-        setNotFoundUser(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUserAndItems();
-  }, [firestore, username]);
-
-   if (loading) {
-     return (
-        <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8">
-            <main className="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center pt-16">
-                <header className="flex flex-col items-center text-center mb-8">
-                    <Skeleton className="w-24 h-24 mb-4 rounded-full" />
-                    <Skeleton className="h-8 w-40" />
-                </header>
-                <Skeleton className="w-full h-48 rounded-lg" />
-            </main>
-        </div>
-     );
-   }
-
-  if (notFoundUser) {
-    notFound();
+    return { user, items };
+  } catch (error) {
+    console.error("Error fetching user data from server:", error);
+    // In a real app, you might want to log this error to a service
+    return { user: null, items: [] };
   }
+}
+
+
+export default async function UserPublicPage({ params }: Props) {
+  const { user, items } = await getUserAndItems(params.username);
 
   if (!user) {
-    return null; // Should be handled by loading and notFound
+    notFound();
   }
 
   return (

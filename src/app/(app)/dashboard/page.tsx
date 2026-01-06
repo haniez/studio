@@ -7,7 +7,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import ItemsTable from '@/components/dashboard/items-table';
 import AddItemForm from '@/components/dashboard/add-item-form';
 import { useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
@@ -32,7 +31,6 @@ export default function DashboardPage() {
       <div className="space-y-8">
         <Skeleton className="h-28 w-full" />
         <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
@@ -71,18 +69,6 @@ export default function DashboardPage() {
         </CardHeader>
         <CardContent>
           <AddItemForm userId={user.uid} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Your Items</CardTitle>
-          <CardDescription>
-            Manage your products here. You can activate, archive, and feature items.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ItemsTable userId={user.uid} />
         </CardContent>
       </Card>
     </div>

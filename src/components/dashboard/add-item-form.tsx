@@ -122,7 +122,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
         />
         {!fetchedDetails && (
           <Button onClick={handleFetchDetails} disabled={isLoading} className='w-32'>
-            {isLoading ? <Loader2 className="animate-spin" /> : 'Fetch Details'}
+            {isLoading ? <Loader2 className="animate-spin" /> : 'Preview item'}
           </Button>
         )}
       </div>

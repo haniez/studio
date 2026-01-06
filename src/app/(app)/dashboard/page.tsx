@@ -19,10 +19,22 @@ import { useEffect, useState } from 'react';
 function BioLinkCard({ username }: { username: string }) {
   const { toast } = useToast();
   const [publicUrl, setPublicUrl] = useState('');
+  const [displayUrl, setDisplayUrl] = useState('');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setPublicUrl(`${window.location.origin}/${username}`);
+    if (typeof window !== 'undefined' && username) {
+      const origin = window.location.origin;
+      const fullUrl = `${origin}/${username}`;
+      setPublicUrl(fullUrl);
+      
+      try {
+        const urlObject = new URL(fullUrl);
+        setDisplayUrl(`${urlObject.hostname}/${username}`);
+      } catch (e) {
+        // Fallback for weird origins
+        setDisplayUrl(`${origin.replace(/^(https?:\/\/)/, '')}/${username}`);
+      }
+
     }
   }, [username]);
 
@@ -47,8 +59,8 @@ function BioLinkCard({ username }: { username: string }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center justify-between rounded-md border bg-muted px-4 py-2 gap-x-4 gap-y-2">
-          <p className="text-sm font-medium text-muted-foreground">
-            Your public link is ready. Copy or open it here.
+          <p className="text-sm font-medium text-muted-foreground truncate">
+            {displayUrl}
           </p>
           <div className="flex items-center gap-2 shrink-0">
             <Button variant="ghost" size="icon" onClick={copyToClipboard}>

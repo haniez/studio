@@ -88,9 +88,9 @@ function UserNav() {
             />
             <AvatarFallback>{userInitial}</AvatarFallback>
           </Avatar>
-           <div className="hidden sm:flex flex-col">
-              <span className="text-sm font-medium">{user?.displayName || 'User'}</span>
-              <span className="text-xs text-muted-foreground">{user?.email}</span>
+           <div className="hidden sm:flex flex-col min-w-0">
+              <span className="text-sm font-medium truncate">{user?.displayName || 'User'}</span>
+              <span className="text-xs text-muted-foreground truncate">{user?.email}</span>
            </div>
         </div>
       </DropdownMenuTrigger>
@@ -187,7 +187,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </div>
-      <div className="flex flex-col">
+      <div className="flex flex-col min-w-0">
         <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6 md:hidden">
          <HydrationSafe>
             <Sheet>

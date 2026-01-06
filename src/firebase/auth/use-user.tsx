@@ -16,12 +16,11 @@ import { doc } from 'firebase/firestore';
  */
 export function useUser() {
   const auth = useAuth();
-  const firestore = useFirestore(); // This will now throw if not ready
+  const firestore = useFirestore(); 
   const user = auth.currentUser;
 
-  // This reference is memoized and will only be created when `firestore` and `user` are available.
   const userDocRef = useMemo(
-    () => (user ? doc(firestore, `users/${user.uid}`) : null),
+    () => (firestore && user ? doc(firestore, `users/${user.uid}`) : null),
     [firestore, user]
   );
   
@@ -31,7 +30,6 @@ export function useUser() {
     error: profileError,
   } = useDoc(userDocRef);
 
-  // The user is loading if the profile is loading OR if the auth state is still loading.
   const isUserLoading = auth.loading || isProfileLoading;
 
   return {

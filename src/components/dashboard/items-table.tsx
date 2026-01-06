@@ -22,7 +22,7 @@ import { useMemo } from "react";
 export default function ItemsTable({ userId }: { userId: string }) {
   const firestore = useFirestore();
   const itemsQuery = useMemo(() => {
-    if (!userId) return null;
+    if (!firestore || !userId) return null;
     return query(
       collection(firestore, 'users', userId, 'products'),
       orderBy('itemNumber', 'asc')

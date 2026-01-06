@@ -50,7 +50,7 @@ export default function SignupPage() {
 
     // Update auth profile display name if it's an email sign up
     if (!isGoogleSignIn && auth.currentUser) {
-       updateProfile(auth.currentUser, { displayName: uname });
+       await updateProfile(auth.currentUser, { displayName: uname });
     }
   };
 
@@ -71,8 +71,9 @@ export default function SignupPage() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
       if (user) {
-        // Force the username to 'piann' for testing purposes
-        const googleUsername = 'piann';
+        // For Google Sign-Up, we need a username. We'll derive it from the email for now.
+        // A better UX would be to prompt the user for a unique username post-signup.
+        const googleUsername = user.email ? user.email.split('@')[0] : 'user' + Date.now();
         await createUserData(user, googleUsername, true);
       }
     } catch (error) {

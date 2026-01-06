@@ -12,16 +12,20 @@ async function getUserData(username: string) {
     const usernameSnap = await getDoc(usernameRef);
 
     if (!usernameSnap.exists()) {
+        console.log(`[Server] Username document not found for: ${username.toLowerCase()}`);
         return null;
     }
+    console.log(`[Server] Found username doc for: ${username.toLowerCase()}`);
 
     const { uid } = usernameSnap.data() as { uid: string };
     const userRef = doc(firestore, 'users', uid);
     const userSnap = await getDoc(userRef);
 
     if (!userSnap.exists()) {
+        console.log(`[Server] User profile document not found for UID: ${uid}`);
         return null;
     }
+    console.log(`[Server] Found user profile doc for UID: ${uid}`);
     
     const user = { id: userSnap.id, ...userSnap.data() } as UserProfile;
 
@@ -49,11 +53,13 @@ async function getUserData(username: string) {
         } as Item;
     });
 
+    console.log(`[Server] Found ${items.length} active items for user ${username}`);
     return { user, items };
 }
 
 // This is now a Server Component that fetches data
 export default async function UserPublicPage({ params }: { params: { username: string } }) {
+  console.log(`[Server] Rendering public page for username: ${params.username}`);
   const data = await getUserData(params.username);
 
   if (!data) {
@@ -63,3 +69,4 @@ export default async function UserPublicPage({ params }: { params: { username: s
   // Pass the fetched data to the Client Component
   return <PublicPageClient user={data.user} items={data.items} />;
 }
+

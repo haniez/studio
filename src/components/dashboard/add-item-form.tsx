@@ -77,8 +77,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
     const itemsRef = collection(firestore, 'users', userId, 'products');
 
     // To get the next item number, we need to find the highest existing number.
-    const q = query(itemsRef, where('sellerId', '==', userId));
-    const itemsSnapshot = await getDocs(q);
+    const itemsSnapshot = await getDocs(itemsRef);
     const maxItemNumber = itemsSnapshot.docs.reduce((max, doc) => {
         const item = doc.data() as Item;
         return item.itemNumber > max ? item.itemNumber : max;

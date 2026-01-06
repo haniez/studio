@@ -23,6 +23,18 @@ import { Skeleton } from '@/components/ui/skeleton';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 
+function FeaturedItemButton({ item }: { item: Item }) {
+  const ctaLabel = `Buy from ${item.platform}`;
+  return (
+    <Button asChild variant="outline" className="justify-start">
+        <a href={item.finalUrl} target="_blank" rel="noopener noreferrer">
+            <span className="font-semibold mr-2">#{item.itemNumber}</span>
+            <span className="truncate text-muted-foreground">{ctaLabel}</span>
+        </a>
+    </Button>
+  );
+}
+
 function ItemCard({ item }: { item: Item }) {
   const ctaLabel = `Buy from ${item.platform}`;
   return (
@@ -147,7 +159,7 @@ export default function UserPublicPage() {
   }, [allItems]);
 
   const featuredItems = useMemo(() => {
-    return activeItems.filter(item => item.isFeatured);
+    return activeItems.filter(item => item.isFeatured).slice(0,3);
   }, [activeItems]);
 
   const regularItems = useMemo(() => {
@@ -227,8 +239,8 @@ export default function UserPublicPage() {
                 {featuredItems.length > 0 && (
                   <div className="space-y-4">
                     <h2 className="text-xl font-bold flex items-center gap-2"><Star className="text-yellow-500" /> Featured Items</h2>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {featuredItems.map(item => <ItemCard key={item.id} item={item} />)}
+                    <div className="flex flex-wrap gap-2">
+                      {featuredItems.map(item => <FeaturedItemButton key={item.id} item={item} />)}
                     </div>
                   </div>
                 )}

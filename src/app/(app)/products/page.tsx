@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   Card,
   CardContent,
@@ -11,9 +12,14 @@ import ItemsTable from '@/components/dashboard/items-table';
 import { Skeleton } from '@/components/ui/skeleton';
 import AddItemForm from '@/components/dashboard/add-item-form';
 import { useUser } from '@/firebase/auth/use-user';
+import { Input } from '@/components/ui/input';
+import { Search } from 'lucide-react';
+import { useDebounce } from '@/hooks/use-debounce';
 
 export default function ProductsPage() {
   const { user, isUserLoading } = useUser();
+  const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
   if (isUserLoading || !user) {
     return (
@@ -49,8 +55,18 @@ export default function ProductsPage() {
             Manage item numbers and links. You can activate, archive, and feature items.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <ItemsTable userId={user.uid} />
+        <CardContent className="space-y-4">
+           <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="Search by item # or product name..."
+                className="w-full pl-10"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          <ItemsTable userId={user.uid} searchTerm={debouncedSearchTerm} />
         </CardContent>
       </Card>
     </div>

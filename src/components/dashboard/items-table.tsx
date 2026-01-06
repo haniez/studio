@@ -20,7 +20,7 @@ import { useMemo } from "react";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { db } from "@/firebase/client";
 
-export default function ItemsTable({ userId }: { userId: string }) {
+export default function ItemsTable({ userId, searchTerm }: { userId: string, searchTerm?: string }) {
   const itemsQuery = useMemo(() => {
     if (!userId) return null;
     // Only sort by itemNumber to avoid needing a composite index.
@@ -35,6 +35,17 @@ export default function ItemsTable({ userId }: { userId: string }) {
   const { toast } = useToast();
   // This should come from user data, hardcoded for now.
   const userPlan = 'pro'; 
+
+  const filteredItems = useMemo(() => {
+    if (!items) return [];
+    if (!searchTerm) return items;
+
+    const lowercasedSearchTerm = searchTerm.toLowerCase();
+    return items.filter(item => 
+      item.title.toLowerCase().includes(lowercasedSearchTerm) ||
+      String(item.itemNumber).includes(lowercasedSearchTerm)
+    );
+  }, [items, searchTerm]);
 
   const handleFeatureChange = async (item: Item) => {
     const featuredCount = items?.filter(i => i.isFeatured && i.isActive).length || 0;
@@ -78,6 +89,14 @@ export default function ItemsTable({ userId }: { userId: string }) {
     )
   }
 
+  if (filteredItems.length === 0) {
+     return (
+      <div className="text-center text-muted-foreground bg-secondary/50 p-8 rounded-md">
+        <p className="font-medium">No items found.</p>
+        <p className="text-sm">Your search for "{searchTerm}" did not match any items.</p>
+      </div>
+    )
+  }
 
   return (
     <Table>
@@ -90,7 +109,7 @@ export default function ItemsTable({ userId }: { userId: string }) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {items?.map((item) => (
+        {filteredItems.map((item) => (
           <TableRow key={item.id} className={cn(!item.isActive && 'text-muted-foreground bg-muted/50')}>
             <TableCell className="font-bold text-lg">
               #{item.itemNumber}

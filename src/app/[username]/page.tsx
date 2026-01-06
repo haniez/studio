@@ -6,16 +6,18 @@ import ItemSearch from '@/components/public/item-search';
 import FeaturedItems from '@/components/public/featured-items';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
-import { useCollection, useMemoFirebase, useFirestore } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import type { UserProfile, Item } from '@/lib/types';
+import type { UserProfile } from '@/lib/types';
+import type { Item } from '@/lib/types';
 
 type Props = {
   params: { username: string };
 };
 
 export default function UserPublicPage({ params }: Props) {
+  const { username } = params;
   const firestore = useFirestore();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -29,7 +31,7 @@ export default function UserPublicPage({ params }: Props) {
         return;
       };
       const usersRef = collection(firestore, 'users');
-      const q = query(usersRef, where('username', '==', params.username), limit(1));
+      const q = query(usersRef, where('username', '==', username), limit(1));
       const querySnapshot = await getDocs(q);
 
       if (querySnapshot.empty) {
@@ -50,7 +52,7 @@ export default function UserPublicPage({ params }: Props) {
     };
 
     fetchUserAndItems();
-  }, [firestore, params.username]);
+  }, [firestore, username]);
 
   if (loading) {
      return (

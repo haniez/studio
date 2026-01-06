@@ -7,6 +7,12 @@ import { Item } from '@/lib/types';
 
 async function getUserData(username: string): Promise<{ user: UserProfile, items: Item[] } | null> {
     console.log(`[Server] Getting user data for: ${username}`);
+    
+    if (!adminDb) {
+      console.error("[Server] Firebase Admin is not initialized. Cannot fetch user data.");
+      return null;
+    }
+
     const usernameRef = adminDb.collection('usernames').doc(username.toLowerCase());
     const usernameSnap = await usernameRef.get();
 

@@ -5,7 +5,6 @@ import { useParams } from 'next/navigation';
 import {
   collection,
   query,
-  where,
   getDoc,
   doc,
   orderBy,
@@ -133,39 +132,40 @@ export default function UserPublicPage() {
 
   const itemsQuery = useMemo(() => {
     if (!userProfile) return null;
-    // Simplified query: only get active items, sorted by number.
-    // Filtering for featured items will happen on the client-side.
+    // We only sort by itemNumber. All filtering is done on the client.
     return query(
       collection(db, `users/${userProfile.id}/products`),
-      where('isActive', '==', true),
       orderBy('itemNumber', 'asc')
     );
   }, [userProfile]);
 
   const { data: allItems, isLoading: isLoadingItems } = useCollection<Item>(itemsQuery);
 
-  const featuredItems = useMemo(() => {
+  const activeItems = useMemo(() => {
     if (!allItems) return [];
-    return allItems.filter(item => item.isFeatured);
+    return allItems.filter(item => item.isActive);
   }, [allItems]);
 
+  const featuredItems = useMemo(() => {
+    return activeItems.filter(item => item.isFeatured);
+  }, [activeItems]);
+
   const regularItems = useMemo(() => {
-    if (!allItems) return [];
-    return allItems.filter(item => !item.isFeatured);
-  }, [allItems]);
+    return activeItems.filter(item => !item.isFeatured);
+  }, [activeItems]);
 
   const searchResults = useMemo(() => {
     if (!search) return null; // If no search, we don't show search results.
-    if (!allItems) return [];
+    if (!activeItems) return [];
     
     const searchTerm = search.replace('#', '').trim().toLowerCase();
     if (!searchTerm) return [];
 
-    return allItems.filter(item => 
+    return activeItems.filter(item => 
       String(item.itemNumber).includes(searchTerm) || 
       item.title.toLowerCase().includes(searchTerm)
     );
-  }, [allItems, search]);
+  }, [activeItems, search]);
 
 
   const userInitial = userProfile?.displayName?.charAt(0).toUpperCase() || '?';
@@ -242,7 +242,7 @@ export default function UserPublicPage() {
                   </div>
                 )}
 
-                {!isLoadingItems && allItems?.length === 0 && (
+                {!isLoadingItems && activeItems?.length === 0 && (
                    <div className="text-center py-12">
                       <p className="text-muted-foreground">This seller hasn't added any items yet.</p>
                   </div>

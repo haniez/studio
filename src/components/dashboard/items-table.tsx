@@ -23,6 +23,8 @@ import { db } from "@/firebase/client";
 export default function ItemsTable({ userId }: { userId: string }) {
   const itemsQuery = useMemo(() => {
     if (!userId) return null;
+    // Only sort by itemNumber to avoid needing a composite index.
+    // All filtering will happen client-side.
     return query(
       collection(db, 'users', userId, 'products'),
       orderBy('itemNumber', 'asc')
@@ -35,7 +37,7 @@ export default function ItemsTable({ userId }: { userId: string }) {
   const userPlan = 'pro'; 
 
   const handleFeatureChange = async (item: Item) => {
-    const featuredCount = items?.filter(i => i.isFeatured).length || 0;
+    const featuredCount = items?.filter(i => i.isFeatured && i.isActive).length || 0;
     const planLimit = userPlan === 'pro' ? 3 : 1;
     const newFeatured = !item.isFeatured;
 
@@ -98,8 +100,8 @@ export default function ItemsTable({ userId }: { userId: string }) {
               <div className="text-sm">{item.platform}</div>
             </TableCell>
             <TableCell>
-              <Badge variant={item.isFeatured ? "default" : item.isActive ? "secondary" : "outline"}>
-                {item.isFeatured ? 'Featured' : item.isActive ? 'Active' : 'Archived'}
+              <Badge variant={item.isFeatured && item.isActive ? "default" : item.isActive ? "secondary" : "outline"}>
+                {item.isFeatured && item.isActive ? 'Featured' : item.isActive ? 'Active' : 'Archived'}
               </Badge>
             </TableCell>
             <TableCell className="text-right">
@@ -111,7 +113,7 @@ export default function ItemsTable({ userId }: { userId: string }) {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                   <DropdownMenuItem onClick={() => handleFeatureChange(item)} disabled={!item.isActive && !item.isFeatured}>
+                   <DropdownMenuItem onClick={() => handleFeatureChange(item)} disabled={!item.isActive}>
                     <Star className="mr-2 h-4 w-4" />
                     {item.isFeatured ? 'Unfeature' : 'Feature'}
                   </DropdownMenuItem>

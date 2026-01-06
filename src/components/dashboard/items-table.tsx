@@ -96,7 +96,7 @@ export default function ItemsTable({ userId }: { userId: string }) {
               #{item.itemNumber}
             </TableCell>
             <TableCell>
-              <div className="font-medium">{item.title}</div>
+              <div className="font-medium truncate">{item.title}</div>
               <div className="text-sm">{item.platform}</div>
             </TableCell>
             <TableCell>

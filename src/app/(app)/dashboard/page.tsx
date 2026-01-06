@@ -18,28 +18,23 @@ import { useEffect, useState } from 'react';
 
 function BioLinkCard({ username }: { username: string }) {
   const { toast } = useToast();
-  const [origin, setOrigin] = useState('');
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setOrigin(window.location.origin);
-    }
-  }, []);
   
   if (!username) {
     return null;
   }
 
-  const publicUrl = `${origin}/${username}`;
-
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(publicUrl);
-    toast({ title: 'Copied to clipboard!' });
+  const getPublicUrl = () => {
+    if (typeof window === 'undefined') return '';
+    return `${window.location.origin}/${username}`;
   };
 
-  const displayUrl = origin 
-    ? `${origin.replace(/^https?:\/\//, '')}/${username}` 
-    : '';
+  const copyToClipboard = () => {
+    const publicUrl = getPublicUrl();
+    if (publicUrl) {
+      navigator.clipboard.writeText(publicUrl);
+      toast({ title: 'Copied to clipboard!' });
+    }
+  };
   
   return (
     <Card>
@@ -51,8 +46,8 @@ function BioLinkCard({ username }: { username: string }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center justify-between rounded-md border bg-muted px-4 py-2 gap-x-4 gap-y-2">
-          <p className="text-sm font-medium text-muted-foreground truncate">
-            {displayUrl}
+          <p className="text-sm font-medium text-muted-foreground">
+            Your public link is ready. Copy or open it here.
           </p>
           <div className="flex items-center gap-2 shrink-0">
             <Button variant="ghost" size="icon" onClick={copyToClipboard}>

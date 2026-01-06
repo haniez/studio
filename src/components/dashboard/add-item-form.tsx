@@ -72,7 +72,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
   };
 
   const handleConfirm = async () => {
-    if (!fetchedDetails || !userId || !fetchedDetails.productTitle) return;
+    if (!firestore || !fetchedDetails || !userId || !fetchedDetails.productTitle) return;
     
     const itemsRef = collection(firestore, 'users', userId, 'products');
 

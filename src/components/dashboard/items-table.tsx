@@ -20,12 +20,13 @@ import { cn } from "@/lib/utils";
 
 export default function ItemsTable({ userId }: { userId: string }) {
   const firestore = useFirestore();
-  const itemsQuery = useMemoFirebase(() => 
-    query(
+  const itemsQuery = useMemoFirebase(() => {
+    if (!firestore || !userId) return null;
+    return query(
       collection(firestore, 'users', userId, 'products'),
       orderBy('itemNumber', 'asc')
-    ), 
-    [firestore, userId]
+    )
+  }, [firestore, userId]
   );
   const { data: items, isLoading } = useCollection<Item>(itemsQuery);
   const { toast } = useToast();
@@ -33,6 +34,7 @@ export default function ItemsTable({ userId }: { userId: string }) {
   const userPlan = 'pro'; 
 
   const handleFeatureChange = async (item: Item) => {
+    if (!firestore) return;
     const featuredCount = items?.filter(i => i.isFeatured).length || 0;
     const planLimit = userPlan === 'pro' ? 3 : 1;
     const newFeatured = !item.isFeatured;
@@ -51,6 +53,7 @@ export default function ItemsTable({ userId }: { userId: string }) {
   };
 
   const handleArchiveChange = async (item: Item) => {
+    if (!firestore) return;
     const itemRef = doc(firestore, 'users', userId, 'products', item.id);
     const newStatus = !item.isActive;
     // If we are archiving an item, it can't be featured

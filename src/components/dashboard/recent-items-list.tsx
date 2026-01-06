@@ -19,14 +19,14 @@ import { Skeleton } from "../ui/skeleton";
 
 export default function RecentItemsList({ userId }: { userId: string }) {
   const firestore = useFirestore();
-  const itemsRef = useMemoFirebase(() => 
-    query(
+  const itemsRef = useMemoFirebase(() => {
+    if (!firestore || !userId) return null;
+    return query(
       collection(firestore, 'users', userId, 'products'),
       orderBy('itemNumber', 'desc'),
       limit(3)
-    ), 
-    [firestore, userId]
-  );
+    )
+  }, [firestore, userId]);
   const { data: items, isLoading } = useCollection<Item>(itemsRef);
 
   if (isLoading) {

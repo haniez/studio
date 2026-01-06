@@ -56,11 +56,9 @@ service cloud.firestore {
      * This is used to allow public lookup of user profiles without exposing all user data.
      */
     function isPublicUserQuery() {
-      // Ensure the query has a 'where' clause.
-      let hasWhere = request.query.keys().hasAny(['where']);
-      // If there's a where clause, ensure it's *only* on the 'username' field.
-      // A query on a single field will have a size of 3 in the 'where' condition array: [field, op, value].
-      return hasWhere && request.query.where[0] == 'username' && request.query.where.size() == 3;
+      // Allow query if it's filtering on 'username'.
+      // request.query.where is a list of lists, e.g., [['username', '==', 'some_user']]
+      return request.query.where[0][0] == 'username';
     }
 
 

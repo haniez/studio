@@ -30,11 +30,13 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import HydrationSafe from '@/components/hydration-safe';
 import { useUser } from '@/firebase/auth/use-user';
-import { auth } from '@/firebase/client';
+import { auth, db } from '@/firebase/client';
+import { useEffect } from 'react';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 
 function UserNav() {
-  const { user, isUserLoading } = useUser();
+  const { user, userProfile, isUserLoading } = useUser();
   const router = useRouter();
 
   const handleLogout = () => {
@@ -42,6 +44,29 @@ function UserNav() {
       router.push('/login');
     });
   };
+
+  useEffect(() => {
+    // This effect will run when the user data is available.
+    // It checks if the public username lookup document exists and creates it if not.
+    // This is a "self-healing" mechanism for users created before the signup flow was fixed.
+    const ensureUsernameDocExists = async () => {
+      if (user && userProfile?.username) {
+        const usernameRef = doc(db, 'usernames', userProfile.username.toLowerCase());
+        const usernameSnap = await getDoc(usernameRef);
+        if (!usernameSnap.exists()) {
+          console.log(`[Data-Heal] Creating missing username document for: ${userProfile.username}`);
+          try {
+            await setDoc(usernameRef, { uid: user.uid });
+          } catch (error) {
+            console.error("Error creating missing username document:", error);
+          }
+        }
+      }
+    };
+    
+    ensureUsernameDocExists();
+
+  }, [user, userProfile]);
 
   if (isUserLoading) {
     return <Skeleton className="h-10 w-10 rounded-full" />;

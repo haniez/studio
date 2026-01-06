@@ -11,11 +11,13 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Star, Trash2, Archive, ArchiveRestore } from "lucide-react";
+import { Star, Trash2, Archive, ArchiveRestore, MoreVertical } from "lucide-react";
 import { Label } from "../ui/label";
 import { Card, CardContent } from "../ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
 import { Separator } from "../ui/separator";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
+
 
 function DeleteConfirmationDialog({ onConfirm, children }: { onConfirm: () => void, children: React.ReactNode }) {
   return (
@@ -44,6 +46,8 @@ function DeleteConfirmationDialog({ onConfirm, children }: { onConfirm: () => vo
 
 function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: Item, userId: string, onFeatureChange: (item: Item, featured: boolean) => void, planLimitReached: boolean }) {
   const { toast } = useToast();
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+
 
   const handleStatusChange = async (newStatus: boolean) => {
     const itemRef = doc(db, 'users', userId, 'products', item.id);
@@ -77,7 +81,7 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
         
         <Separator />
 
-        {/* Row 3: Visibility */}
+        {/* Row 3: Visibility & Actions */}
         <div className="flex items-center justify-between">
             <Label htmlFor={`featured-${item.id}`} className={cn(
                 "flex items-center gap-2 text-sm", 
@@ -85,39 +89,47 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
                 (planLimitReached && !item.isFeatured) && "text-muted-foreground"
             )}>
                 <Star className="text-yellow-500" />
-                <span>Feature on public page</span>
+                <span>Feature</span>
             </Label>
-            <Switch 
-                id={`featured-${item.id}`} 
-                checked={item.isFeatured}
-                onCheckedChange={(checked) => onFeatureChange(item, checked)}
-                disabled={!item.isActive || (planLimitReached && !item.isFeatured)}
-            />
-        </div>
-        
-        <Separator />
-
-        {/* Row 4: Actions */}
-        <div className="flex items-center justify-end gap-2">
-           <Button variant="outline" size="sm" onClick={() => handleStatusChange(!item.isActive)}>
-             {item.isActive ? (
-                <>
-                  <Archive className="mr-2 h-4 w-4" />
-                  <span>Archive</span>
-                </>
-              ) : (
-                <>
-                  <ArchiveRestore className="mr-2 h-4 w-4" />
-                  <span>Unarchive</span>
-                </>
-              )}
-           </Button>
-            <DeleteConfirmationDialog onConfirm={handleDelete}>
-                 <Button variant="outline" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    <span>Delete</span>
-                </Button>
-            </DeleteConfirmationDialog>
+             <div className="flex items-center gap-2">
+                <Switch 
+                    id={`featured-${item.id}`} 
+                    checked={item.isFeatured}
+                    onCheckedChange={(checked) => onFeatureChange(item, checked)}
+                    disabled={!item.isActive || (planLimitReached && !item.isFeatured)}
+                />
+                <Separator orientation="vertical" className="h-6" />
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                         <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreVertical className="h-4 w-4" />
+                            <span className="sr-only">More actions</span>
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                         <DropdownMenuItem onClick={() => handleStatusChange(!item.isActive)}>
+                            {item.isActive ? (
+                                <>
+                                <Archive className="mr-2 h-4 w-4" />
+                                <span>Archive</span>
+                                </>
+                            ) : (
+                                <>
+                                <ArchiveRestore className="mr-2 h-4 w-4" />
+                                <span>Unarchive</span>
+                                </>
+                            )}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DeleteConfirmationDialog onConfirm={handleDelete}>
+                            <div className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors text-destructive focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                <span>Delete</span>
+                            </div>
+                        </DeleteConfirmationDialog>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+             </div>
         </div>
       </CardContent>
     </Card>

@@ -11,14 +11,13 @@ import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import type { UserProfile } from '@/lib/types';
 import type { Item } from '@/lib/types';
-import { useMemo } from 'react';
 
 type Props = {
   params: { username: string };
 };
 
 export default function UserPublicPage({ params }: Props) {
-  const { username } = params;
+  const username = params.username;
   const firestore = useFirestore();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [items, setItems] = useState<Item[]>([]);

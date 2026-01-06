@@ -37,16 +37,9 @@ function BioLinkCard({ username }: { username: string }) {
     toast({ title: 'Copied to clipboard!' });
   };
 
-  let displayUrl = '';
-  if (origin) {
-    try {
-      const urlObject = new URL(publicUrl);
-      displayUrl = `${urlObject.hostname}/${username}`;
-    } catch (e) {
-      // Fallback for any parsing errors
-      displayUrl = publicUrl;
-    }
-  }
+  const displayUrl = origin 
+    ? `${origin.replace(/^https?:\/\//, '')}/${username}` 
+    : '';
   
   return (
     <Card>

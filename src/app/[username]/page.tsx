@@ -6,8 +6,8 @@ import {
   collection,
   query,
   where,
-  getDocs,
-  limit,
+  getDoc,
+  doc,
   orderBy,
 } from 'firebase/firestore';
 import { db } from '@/firebase/client';
@@ -95,20 +95,34 @@ export default function UserPublicPage() {
       setIsLoadingProfile(true);
       setError(null);
       try {
-        const usersRef = collection(db, 'users');
-        const userQuery = query(usersRef, where('username', '==', username.toLowerCase()), limit(1));
+        // Step 1: Look up the UID from the usernames collection
+        const usernameRef = doc(db, 'usernames', username.toLowerCase());
+        const usernameSnap = await getDoc(usernameRef);
 
-        const userSnapshot = await getDocs(userQuery);
-
-        if (userSnapshot.empty) {
+        if (!usernameSnap.exists()) {
           setError('User not found.');
+          setUserProfile(null);
         } else {
-          const userDoc = userSnapshot.docs[0];
-          setUserProfile({ id: userDoc.id, ...userDoc.data() } as UserProfile);
+          const { uid } = usernameSnap.data();
+          // Step 2: Use the UID to fetch the user's profile
+          const userRef = doc(db, 'users', uid);
+          const userSnap = await getDoc(userRef);
+
+          if (userSnap.exists()) {
+            setUserProfile({ id: userSnap.id, ...userSnap.data() } as UserProfile);
+          } else {
+             setError('User profile data not found.');
+             setUserProfile(null);
+          }
         }
       } catch (e) {
         console.error("Error fetching user profile:", e);
-        setError('An error occurred while fetching the profile.');
+        // This will catch actual errors, including permission errors if they still occur
+        if ((e as any).code === 'permission-denied') {
+             setError('You do not have permission to view this profile.');
+        } else {
+            setError('An error occurred while fetching the profile.');
+        }
       } finally {
         setIsLoadingProfile(false);
       }
@@ -161,45 +175,51 @@ export default function UserPublicPage() {
             </div>
           </header>
         ) : (
-          <p className="text-center text-red-500">{error}</p>
-        )}
-        
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search by item number or name..."
-            className="w-full pl-10 text-lg py-6"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        
-        {isLoadingItems && !allItems && <ItemsGridSkeleton />}
-        
-        {/* Featured Items */}
-        {featuredItems.length > 0 && !search && (
-          <div className="space-y-4">
-            <h2 className="text-xl font-bold flex items-center gap-2"><Star className="text-yellow-500" /> Featured Items</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {featuredItems.map(item => <ItemCard key={item.id} item={item} />)}
-            </div>
+          <div className="text-center py-12">
+            <p className="text-lg font-semibold text-destructive">{error || 'This user does not exist.'}</p>
           </div>
         )}
-
-        {/* All/Filtered Items */}
-        <div className="space-y-4">
-            {search && <h2 className="text-xl font-bold">Search Results</h2>}
-            {filteredItems.length > 0 ? (
+        
+        {userProfile && (
+          <>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="Search by item number or name..."
+                className="w-full pl-10 text-lg py-6"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            
+            {isLoadingItems && !allItems && <ItemsGridSkeleton />}
+            
+            {/* Featured Items */}
+            {featuredItems.length > 0 && !search && (
+              <div className="space-y-4">
+                <h2 className="text-xl font-bold flex items-center gap-2"><Star className="text-yellow-500" /> Featured Items</h2>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                    {filteredItems.map(item => <ItemCard key={item.id} item={item} />)}
+                  {featuredItems.map(item => <ItemCard key={item.id} item={item} />)}
                 </div>
-            ) : allItems && !isLoadingItems && (
-                 <div className="text-center py-12">
-                    <p className="text-muted-foreground">{search ? "No items found for your search." : "This seller hasn't added any items yet."}</p>
-                 </div>
+              </div>
             )}
-        </div>
+
+            {/* All/Filtered Items */}
+            <div className="space-y-4">
+                {search && <h2 className="text-xl font-bold">Search Results</h2>}
+                {filteredItems.length > 0 ? (
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {filteredItems.map(item => <ItemCard key={item.id} item={item} />)}
+                    </div>
+                ) : allItems && !isLoadingItems && (
+                    <div className="text-center py-12">
+                        <p className="text-muted-foreground">{search ? "No items found for your search." : "This seller hasn't added any items yet."}</p>
+                    </div>
+                )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

@@ -46,6 +46,11 @@ const extractProductDetailsFlow = ai.defineFlow(
           // This user-agent mimics social media crawlers (like Facebook's)
           // and often encourages sites to return clean OG meta tags.
           'User-Agent': 'facebookexternalhit/1.1',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.5',
+          'Accept-Encoding': 'gzip, deflate, br',
+          'DNT': '1', // Do Not Track
+          'Upgrade-Insecure-Requests': '1'
         },
       });
 
@@ -79,10 +84,19 @@ const extractProductDetailsFlow = ai.defineFlow(
       };
 
     } catch (error: any) {
-      console.error('Error in extractProductDetailsFlow:', error.message);
+      console.error(`Error in extractProductDetailsFlow fetching '${url}':`, error.message);
+      
+      if (error.code === 'ENOTFOUND') {
+        return {
+          productTitle: 'Could not reach the server at the provided URL.',
+          finalUrl: url,
+          imageUrl: null,
+        };
+      }
+      
       // Return a structured error response that matches the schema
       return {
-        productTitle: 'Could not extract product details due to an error.',
+        productTitle: 'Could not extract product details. The URL may be invalid or the server is not responding.',
         finalUrl: url,
         imageUrl: null,
       };

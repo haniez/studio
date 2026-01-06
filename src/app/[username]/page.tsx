@@ -25,10 +25,12 @@ async function getUserAndItems(username: string) {
 
   const userDoc = querySnapshot.docs[0];
   const user = userDoc.data() as UserProfile;
+  user.id = userDoc.id; // Add the document ID to the user object
 
   const itemsRef = firestore.collection(`users/${userDoc.id}/products`);
-  const itemsSnapshot = await itemsRef.get();
-  const items = itemsSnapshot.docs.map(doc => doc.data() as Item);
+  // Only fetch active items for the public page
+  const itemsSnapshot = await itemsRef.where('isActive', '==', true).get();
+  const items = itemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Item));
 
   return { user, items };
 }

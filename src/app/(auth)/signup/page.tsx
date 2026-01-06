@@ -50,7 +50,7 @@ export default function SignupPage() {
 
     // Update auth profile display name if it's an email sign up
     if (!isGoogleSignIn && auth.currentUser) {
-       await updateProfile(auth.currentUser, { displayName: uname });
+       updateProfile(auth.currentUser, { displayName: uname });
     }
   };
 

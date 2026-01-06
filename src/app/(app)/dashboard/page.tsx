@@ -37,7 +37,7 @@ function BioLinkCard({ username }: { username: string }) {
     return null;
   }
 
-  const displayUrl = `${origin.replace(/https?:\/\//, '')}/${username}`;
+  const displayUrl = origin ? `${origin.replace(/https?:\/\//, '')}/${username}` : '';
 
   return (
     <Card>

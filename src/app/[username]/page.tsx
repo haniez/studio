@@ -24,6 +24,7 @@ type Props = {
 };
 
 export default function UserPublicPage({ params }: Props) {
+  const { username } = params;
   const firestore = useFirestore();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -33,7 +34,6 @@ export default function UserPublicPage({ params }: Props) {
     const fetchUserAndItems = async () => {
       setLoading(true);
       try {
-        const username = params.username;
         const usersRef = collection(firestore, 'users');
         const q = query(usersRef, where('username', '==', username), limit(1));
         const querySnapshot = await getDocs(q);
@@ -67,10 +67,10 @@ export default function UserPublicPage({ params }: Props) {
       }
     };
 
-    if (firestore && params.username) {
+    if (firestore && username) {
       fetchUserAndItems();
     }
-  }, [firestore, params.username]);
+  }, [firestore, username]);
 
    if (loading) {
      return (

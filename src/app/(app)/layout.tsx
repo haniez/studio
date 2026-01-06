@@ -107,9 +107,11 @@ function UserNav() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem>
-          <Settings className="mr-2 h-4 w-4" />
-          <span>Settings</span>
+        <DropdownMenuItem asChild>
+          <Link href="/settings">
+            <Settings className="mr-2 h-4 w-4" />
+            <span>Settings</span>
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleLogout}>
@@ -153,6 +155,10 @@ function MainNav() {
               <CreditCard className="h-4 w-4" />
               Billing
             </NavLink>
+             <NavLink href="/settings">
+              <Settings className="h-4 w-4" />
+              Settings
+            </NavLink>
         </nav>
     );
 }
@@ -164,6 +170,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (pathname.startsWith('/dashboard')) return 'Dashboard';
     if (pathname.startsWith('/products')) return 'Products';
     if (pathname.startsWith('/billing')) return 'Billing';
+    if (pathname.startsWith('/settings')) return 'Settings';
     return 'Dashboard';
   }
 

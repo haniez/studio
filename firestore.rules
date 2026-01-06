@@ -70,12 +70,14 @@ service cloud.firestore {
     }
 
     /**
-     * Enforces immutability of the 'id' and 'username' fields within a UserProfile document during an update.
+     * Validates a UserProfile document on update.
+     * Ensures the 'id' field is immutable.
+     * Allows the 'username' to change, but it must still be a valid format.
      */
-    function isImmutableUserProfileUpdate() {
+    function isValidUserProfileUpdate() {
       let data = request.resource.data;
       let existingData = resource.data;
-      return data.id == existingData.id && data.username == existingData.username;
+      return data.id == existingData.id && isValidUsernameFormat(data.username);
     }
     
     /**
@@ -123,14 +125,13 @@ service cloud.firestore {
      * @allow (get) Any client can read any user profile IF they know the user's UID. This is for public pages.
      * @allow (create) A new user (auth.uid='user_xyz') creates their profile at /users/user_xyz.
      * @deny (list) Listing all users is denied to prevent user enumeration.
-     * @deny (update) A user tries to change their own username after account creation.
      * @principle Restricts write access to a user's own data. Reads are public if the UID is known.
      */
     match /users/{userId} {
       allow get: if true;
       allow list: if false;
       allow create: if isOwner(userId) && isValidUserProfileCreate(userId);
-      allow update: if isExistingOwner(userId) && isImmutableUserProfileUpdate();
+      allow update: if isExistingOwner(userId) && isValidUserProfileUpdate();
       allow delete: if isExistingOwner(userId);
 
       /**
@@ -155,14 +156,15 @@ service cloud.firestore {
      * @path /usernames/{username}
      * @allow (get) Anyone can read this to find a user's UID from their username.
      * @allow (create) Only the user themselves can create their username mapping, and only if the username format is valid.
-     * @deny (list, update, delete) To prevent enumeration and modification. Update/delete are denied to make usernames permanent.
+     * @deny (update) Updates are disallowed to prevent hijacking. Changes should be handled by deleting the old and creating a new one.
+     * @allow (delete) Only the user who owns the UID in the document can delete the mapping.
      */
     match /usernames/{username} {
       allow get: if true;
       allow list: if false;
       allow create: if isValidUsernameCreate(username);
       allow update: if false;
-      allow delete: if false;
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
     }
 
     /**

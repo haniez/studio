@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getFirestore, doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { initializeFirebase } from '@/firebase/server';
 import type { UserProfile, Item } from '@/lib/types';
+import React from 'react';
 
 // This is a server-side component to fetch data
 async function getUserData(username: string) {
@@ -48,11 +49,11 @@ export default async function UserPublicLayout({
 
   if (!data) {
     notFound();
+    // Return null here to satisfy TypeScript and stop rendering
+    return null;
   }
 
-  // Pass the fetched data to the client page via context or props
-  // For simplicity, we'll assume the page component can access it
-  // A more explicit pattern would use React.cloneElement or context
+  // Pass the fetched data to the client page via props
   return (
     <>
       {React.cloneElement(children as React.ReactElement, { user: data.user, items: data.items })}

@@ -11,20 +11,17 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import { Star, Trash2, Archive, ArchiveRestore } from "lucide-react";
 import { Label } from "../ui/label";
 import { Card, CardContent } from "../ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
+import { Separator } from "../ui/separator";
 
-function DeleteConfirmationDialog({ onConfirm }: { onConfirm: () => void }) {
+function DeleteConfirmationDialog({ onConfirm, children }: { onConfirm: () => void, children: React.ReactNode }) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <div className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 text-destructive">
-          <Trash2 className="mr-2 h-4 w-4" />
-          <span>Delete</span>
-        </div>
+        {children}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -68,63 +65,59 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
 
   return (
     <Card className={cn("overflow-hidden w-full", !item.isActive && 'opacity-60 bg-muted/50')}>
-      <CardContent className="p-4 space-y-3">
+      <CardContent className="p-4 space-y-4">
         {/* Row 1: Product Identity */}
         <div className="flex items-start gap-3">
-          <Badge variant="secondary" className="text-sm">#{item.itemNumber}</Badge>
-          <p className="font-medium text-foreground line-clamp-2 leading-snug">{item.title}</p>
+          <Badge variant="secondary" className="text-base font-bold">#{item.itemNumber}</Badge>
+          <p className="font-medium text-foreground leading-tight">{item.title}</p>
         </div>
-
+        
         {/* Row 2: Metadata */}
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>{item.platform}</span>
-          {!item.isActive && (
-            <>
-              <span>•</span>
-              <Badge variant="secondary" className="py-0.5 px-1.5 text-xs font-medium">Archived</Badge>
-            </>
-          )}
-        </div>
+        <p className="text-sm text-muted-foreground">{item.platform}</p>
+        
+        <Separator />
 
-        {/* Row 3: Visibility & Actions */}
-        <div className="flex items-center justify-between border-t pt-3 mt-2">
-           <div className="flex items-center space-x-2">
-              <Switch 
-                  id={`featured-${item.id}`} 
-                  checked={item.isFeatured}
-                  onCheckedChange={(checked) => onFeatureChange(item, checked)}
-                  disabled={!item.isActive || (planLimitReached && !item.isFeatured)}
-              />
-              <Label htmlFor={`featured-${item.id}`} className={cn("text-sm whitespace-nowrap", !item.isActive && "text-muted-foreground", (planLimitReached && !item.isFeatured) && "text-muted-foreground")}>
-                  Show on public page
-              </Label>
-          </div>
-          
-          <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
-                  <span className="sr-only">Open menu</span>
-                  <MoreHorizontal className="h-5 w-5" />
-              </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => handleStatusChange(!item.isActive)}>
-                      {item.isActive ? (
-                        <>
-                          <Archive className="mr-2 h-4 w-4" />
-                          <span>Archive</span>
-                        </>
-                      ) : (
-                        <>
-                          <ArchiveRestore className="mr-2 h-4 w-4" />
-                          <span>Unarchive</span>
-                        </>
-                      )}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DeleteConfirmationDialog onConfirm={handleDelete} />
-              </DropdownMenuContent>
-          </DropdownMenu>
+        {/* Row 3: Visibility */}
+        <div className="flex items-center justify-between">
+            <Label htmlFor={`featured-${item.id}`} className={cn(
+                "flex items-center gap-2 text-sm", 
+                !item.isActive && "text-muted-foreground", 
+                (planLimitReached && !item.isFeatured) && "text-muted-foreground"
+            )}>
+                <Star className="text-yellow-500" />
+                <span>Feature on public page</span>
+            </Label>
+            <Switch 
+                id={`featured-${item.id}`} 
+                checked={item.isFeatured}
+                onCheckedChange={(checked) => onFeatureChange(item, checked)}
+                disabled={!item.isActive || (planLimitReached && !item.isFeatured)}
+            />
+        </div>
+        
+        <Separator />
+
+        {/* Row 4: Actions */}
+        <div className="flex items-center justify-end gap-2">
+           <Button variant="outline" size="sm" onClick={() => handleStatusChange(!item.isActive)}>
+             {item.isActive ? (
+                <>
+                  <Archive className="mr-2 h-4 w-4" />
+                  <span>Archive</span>
+                </>
+              ) : (
+                <>
+                  <ArchiveRestore className="mr-2 h-4 w-4" />
+                  <span>Unarchive</span>
+                </>
+              )}
+           </Button>
+            <DeleteConfirmationDialog onConfirm={handleDelete}>
+                 <Button variant="outline" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    <span>Delete</span>
+                </Button>
+            </DeleteConfirmationDialog>
         </div>
       </CardContent>
     </Card>

@@ -6,7 +6,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -15,19 +14,20 @@ import { Button } from '@/components/ui/button';
 import { useUser } from '@/firebase/auth/use-user';
 import { useDebounce } from '@/hooks/use-debounce';
 import { doc, getDoc, writeBatch } from 'firebase/firestore';
-import { db, storage } from '@/firebase/client';
-import { Loader2, Copy, Check, UploadCloud } from 'lucide-react';
+import { db } from '@/firebase/client';
+import { Loader2, Check, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { updateProfile } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { firebaseConfig } from '@/firebase/config';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 
-// --- Constants ---
+// --- Constants & Validation ---
 const USERNAME_REGEX = /^[a-z0-9-]{3,20}$/;
-const BIO_MAX_LENGTH = 120;
+const BIO_MAX_LENGTH = 160;
+const DISPLAY_NAME_MAX_LENGTH = 50;
 
 const UsernameStatus = {
   CHECKING: 'checking',
@@ -38,10 +38,17 @@ const UsernameStatus = {
   SAME: 'same',
 };
 
+// --- Helper Functions & Components ---
+function isUrl(string: string): boolean {
+  try {
+    new URL(string);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
 
-// --- Helper Components ---
-
-function UsernameFeedback({ status, username }: { status: string, username: string }) {
+function UsernameFeedback({ status, username }: { status: string; username: string }) {
   if (!username || status === UsernameStatus.IDLE || status === UsernameStatus.SAME) return null;
 
   switch (status) {
@@ -50,95 +57,67 @@ function UsernameFeedback({ status, username }: { status: string, username: stri
     case UsernameStatus.AVAILABLE:
       return <p className="text-sm text-green-600 flex items-center gap-2"><Check className="h-4 w-4" /> @{username} is available!</p>;
     case UsernameStatus.UNAVAILABLE:
-      return <p className="text-sm text-destructive">@{username} is already taken.</p>;
+      return <p className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="h-4 w-4" /> @{username} is already taken.</p>;
     case UsernameStatus.INVALID:
-      return <p className="text-sm text-destructive">Usernames must be 3-20 characters, lowercase, with no spaces.</p>;
+      return <p className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="h-4 w-4" /> Usernames must be 3-20 characters, lowercase, with no spaces.</p>;
     default:
       return null;
   }
 }
 
-function PublicPreviewCard({ username, bio, avatarUrl }: { username: string; bio: string; avatarUrl: string }) {
-  const { toast } = useToast();
-  const [publicUrl, setPublicUrl] = useState('');
+function SaveFeedback({ status, message }: { status: string | null; message: string | null; }) {
+  if (!status || !message) return null;
 
-  useEffect(() => {
-    if (typeof window !== 'undefined' && username) {
-      const origin = window.location.origin;
-      const fullUrl = `${origin}/${username}`;
-      setPublicUrl(fullUrl);
-    }
-  }, [username]);
+  if (status === 'success') {
+    return <p className="text-sm text-green-600 flex items-center gap-2"><Check className="h-4 w-4" /> {message}</p>;
+  }
 
-  const copyToClipboard = () => {
-    if (publicUrl) {
-      navigator.clipboard.writeText(publicUrl);
-      toast({ title: 'Copied to clipboard!' });
-    }
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Public Preview</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="rounded-lg border bg-background p-4 flex flex-col items-center text-center space-y-3">
-          <Avatar className="h-16 w-16">
-            <AvatarImage src={avatarUrl} alt={`@${username}`} />
-            <AvatarFallback>{username?.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
-          </Avatar>
-          <div className='min-w-0'>
-            <p className="font-bold truncate">@{username}</p>
-            <p className="text-sm text-muted-foreground break-words">{bio || 'Your bio will appear here.'}</p>
-          </div>
-        </div>
-        <div className="flex items-center justify-between rounded-md border bg-muted px-3 py-2">
-            <p className="text-sm font-medium text-muted-foreground truncate">{publicUrl.replace('https://', '')}</p>
-            <Button variant="ghost" size="icon" onClick={copyToClipboard} className='shrink-0'>
-              <Copy className="h-4 w-4" />
-            </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
+  if (status === 'error') {
+    return <p className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="h-4 w-4" /> {message}</p>;
+  }
+  
+  return null;
 }
 
-
 // --- Main Component ---
-
 export default function SettingsPage() {
   const { user, userProfile, isUserLoading } = useUser();
   const { toast } = useToast();
-  const [isSaving, setIsSaving] = useState(false);
-  
+
   // Form state
+  const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [bio, setBio] = useState('');
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState('');
-  
+  const [avatarUrl, setAvatarUrl] = useState('');
+
+  // Async & feedback state
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<{ status: 'success' | 'error', message: string } | null>(null);
   const [usernameStatus, setUsernameStatus] = useState(UsernameStatus.IDLE);
   const debouncedUsername = useDebounce(username, 500);
 
   // Populate form when user data loads
   useEffect(() => {
     if (userProfile) {
+      setDisplayName(userProfile.displayName || '');
       setUsername(userProfile.username || '');
       setBio(userProfile.bio || '');
-      setAvatarPreviewUrl(userProfile.avatarUrl || '');
+      setAvatarUrl(userProfile.avatarUrl || '');
     }
   }, [userProfile]);
 
+  // Check if form has been modified
   const isDirty = useMemo(() => {
     if (!userProfile) return false;
     return (
-      username !== userProfile.username ||
+      displayName !== (userProfile.displayName || '') ||
+      username !== (userProfile.username || '') ||
       bio !== (userProfile.bio || '') ||
-      avatarFile !== null
+      avatarUrl !== (userProfile.avatarUrl || '')
     );
-  }, [username, bio, avatarFile, userProfile]);
+  }, [displayName, username, bio, avatarUrl, userProfile]);
 
+  // Validate username availability
   const checkUsername = useCallback(async (uname: string) => {
     if (!uname || !userProfile) {
       setUsernameStatus(UsernameStatus.IDLE);
@@ -162,91 +141,77 @@ export default function SettingsPage() {
   useEffect(() => {
     checkUsername(debouncedUsername);
   }, [debouncedUsername, checkUsername]);
-
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Basic validation
-      if (file.size > 2 * 1024 * 1024) { // 2MB
-        toast({ variant: 'destructive', title: 'Image too large', description: 'Please select an image smaller than 2MB.' });
-        return;
-      }
-      if (!['image/jpeg', 'image/png'].includes(file.type)) {
-        toast({ variant: 'destructive', title: 'Invalid file type', description: 'Please select a JPG or PNG image.' });
-        return;
-      }
-      setAvatarFile(file);
-      setAvatarPreviewUrl(URL.createObjectURL(file));
+  
+  // Clear save feedback on new changes
+  useEffect(() => {
+    if (isDirty) {
+      setSaveStatus(null);
     }
-  };
+  }, [isDirty]);
+
 
   const handleSave = async () => {
     if (!user || !userProfile || !isDirty) return;
 
     const isUsernameChanged = username !== userProfile.username;
+    if (!username) {
+        toast({ variant: 'destructive', title: 'Username cannot be empty.' });
+        return;
+    }
     if (isUsernameChanged && usernameStatus !== UsernameStatus.AVAILABLE) {
       toast({ variant: 'destructive', title: 'Please choose an available and valid username.' });
       return;
     }
 
     setIsSaving(true);
+    setSaveStatus(null);
     try {
       const batch = writeBatch(db);
       const userRef = doc(db, 'users', user.uid);
+      
       const updateData: { [key: string]: any } = {};
-      let authProfileUpdates: { displayName?: string; photoURL?: string } = {};
+      const authProfileUpdates: { displayName?: string; photoURL?: string } = {};
 
-      // 1. Handle Avatar Upload
-      if (avatarFile) {
-        const storageRef = ref(storage, `avatars/${user.uid}/${avatarFile.name}`);
-        const snapshot = await uploadBytes(storageRef, avatarFile);
-        const downloadURL = await getDownloadURL(snapshot.ref);
-        updateData.avatarUrl = downloadURL;
-        authProfileUpdates.photoURL = downloadURL;
+      if (displayName !== (userProfile.displayName || '')) {
+        updateData.displayName = displayName;
+        authProfileUpdates.displayName = displayName;
       }
-
-      // 2. Handle Username Change
-      if (isUsernameChanged) {
-        const finalUsername = username.toLowerCase();
-        // Delete old username doc
-        const oldUsernameRef = doc(db, 'usernames', userProfile.username);
-        batch.delete(oldUsernameRef);
-        // Create new username doc
-        const newUsernameRef = doc(db, 'usernames', finalUsername);
-        batch.set(newUsernameRef, { uid: user.uid });
-        
-        updateData.username = finalUsername;
-        updateData.displayName = finalUsername; // Also update display name
-        authProfileUpdates.displayName = finalUsername;
-      }
-
-      // 3. Handle Bio change
       if (bio !== (userProfile.bio || '')) {
         updateData.bio = bio;
       }
+      if (avatarUrl !== (userProfile.avatarUrl || '')) {
+        updateData.avatarUrl = avatarUrl;
+        authProfileUpdates.photoURL = avatarUrl;
+      }
 
-      // 4. Update user profile doc
+      if (isUsernameChanged) {
+        const finalUsername = username.toLowerCase();
+        const oldUsernameRef = doc(db, 'usernames', userProfile.username);
+        batch.delete(oldUsernameRef);
+        const newUsernameRef = doc(db, 'usernames', finalUsername);
+        batch.set(newUsernameRef, { uid: user.uid });
+        updateData.username = finalUsername;
+        if (!authProfileUpdates.displayName) {
+          authProfileUpdates.displayName = finalUsername;
+          updateData.displayName = finalUsername;
+        }
+      }
+
       if (Object.keys(updateData).length > 0) {
         batch.update(userRef, updateData);
       }
 
-      // 5. Commit Firestore batch
       await batch.commit();
 
-      // 6. Update Auth profile
-      if (Object.keys(authProfileUpdates).length > 0 && auth.currentUser) {
-        await updateProfile(auth.currentUser, authProfileUpdates);
+      if (Object.keys(authProfileUpdates).length > 0 && db.app.options.auth?.currentUser) {
+        await updateProfile(db.app.options.auth.currentUser, authProfileUpdates);
       }
+      
+      setSaveStatus({ status: 'success', message: 'Settings saved successfully!' });
 
-      toast({ title: 'Success!', description: 'Your profile has been updated.' });
-      setAvatarFile(null); // Reset file state after successful upload
     } catch (error: any) {
       console.error("Error updating profile:", error);
-      toast({
-        variant: 'destructive',
-        title: 'Error updating profile',
-        description: error.message || 'Please try again later.'
-      });
+      setSaveStatus({ status: 'error', message: error.message || 'An unexpected error occurred.' });
     } finally {
       setIsSaving(false);
     }
@@ -254,95 +219,110 @@ export default function SettingsPage() {
 
   if (isUserLoading || !userProfile) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <Skeleton className="h-64 w-full" />
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-48 w-full" />
+      <div className="max-w-2xl mx-auto p-4 md:p-0">
+        <Skeleton className="h-96 w-full" />
       </div>
     );
   }
-
-  const canSave = isDirty && !isSaving && (usernameStatus === UsernameStatus.AVAILABLE || usernameStatus === UsernameStatus.SAME);
   
+  const isValidAvatarUrl = isUrl(avatarUrl);
+  const canSave = isDirty && !isSaving && (usernameStatus === UsernameStatus.AVAILABLE || usernameStatus === UsernameStatus.SAME);
+
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">Manage your public storefront identity.</p>
-      </div>
-      
-      <PublicPreviewCard username={username} bio={bio} avatarUrl={avatarPreviewUrl} />
+    <div className="max-w-2xl mx-auto p-4 md:p-0">
+        <Card>
+            <CardHeader>
+                <CardTitle>Public Profile Settings</CardTitle>
+                <CardDescription>This information will be displayed on your public page.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-8">
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Public Username</CardTitle>
-          <CardDescription>This is your public store link.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-2 max-w-sm">
-            <div className="relative">
-              <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">@</span>
-              <Input
-                id="username"
-                className="pl-7"
-                value={username}
-                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                autoComplete="off"
-              />
-            </div>
-            <UsernameFeedback status={usernameStatus} username={debouncedUsername} />
-            <p className="text-xs text-muted-foreground pt-1">You can change your username once every 30 days.</p>
-          </div>
-        </CardContent>
-      </Card>
-      
-      <Card>
-          <CardHeader>
-              <CardTitle>Profile Image</CardTitle>
-              <CardDescription>This image appears on your public page. Use a square 1:1 image. Max 2MB.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex items-center gap-6">
-              <Avatar className="h-20 w-20">
-                  <AvatarImage src={avatarPreviewUrl} alt="Profile avatar" />
-                  <AvatarFallback>{username.charAt(0).toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <Button asChild variant="outline">
-                  <label htmlFor="avatar-upload" className="cursor-pointer">
-                      <UploadCloud className="mr-2 h-4 w-4" />
-                      Upload image
-                      <input id="avatar-upload" type="file" className="sr-only" accept="image/png, image/jpeg" onChange={handleAvatarChange} />
-                  </label>
-              </Button>
-          </CardContent>
-      </Card>
+                {/* --- Profile Information Section --- */}
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="avatarUrl">Profile Image URL</Label>
+                        <Input
+                            id="avatarUrl"
+                            type="url"
+                            placeholder="https://your-image-url.com/image.png"
+                            value={avatarUrl}
+                            onChange={(e) => setAvatarUrl(e.target.value)}
+                        />
+                        <p className="text-sm text-muted-foreground">Paste a direct image URL (from Shopee, Imgur, Cloudinary, etc.)</p>
+                    </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Bio</CardTitle>
-          <CardDescription>A short description about your reviews or products.</CardDescription>
-        </CardHeader>
-        <CardContent>
-           <div className="grid gap-2">
-            <Textarea
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              maxLength={BIO_MAX_LENGTH}
-              placeholder="Your short and snappy bio..."
-            />
-            <p className="text-sm text-muted-foreground text-right">{bio.length} / {BIO_MAX_LENGTH}</p>
-          </div>
-        </CardContent>
-      </Card>
+                    {avatarUrl && isValidAvatarUrl && (
+                        <div className="flex items-center gap-4">
+                             <Avatar className="h-16 w-16">
+                                <AvatarImage src={avatarUrl} alt="Avatar Preview" />
+                                <AvatarFallback>{displayName?.charAt(0).toUpperCase() || username?.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
+                            </Avatar>
+                            <p className="text-sm text-muted-foreground">This is how your profile image will appear.</p>
+                        </div>
+                    )}
+                </div>
+                
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="displayName">Display Name</Label>
+                        <Input
+                            id="displayName"
+                            value={displayName}
+                            onChange={(e) => setDisplayName(e.target.value)}
+                            maxLength={DISPLAY_NAME_MAX_LENGTH}
+                            placeholder="Your display name"
+                        />
+                    </div>
 
-      <div className="flex justify-end">
-          <Button onClick={handleSave} disabled={!canSave}>
-            {isSaving ? <Loader2 className="animate-spin" /> : 'Save changes'}
-          </Button>
-      </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="bio">Bio</Label>
+                        <Textarea
+                            id="bio"
+                            value={bio}
+                            onChange={(e) => setBio(e.target.value)}
+                            maxLength={BIO_MAX_LENGTH}
+                            placeholder="A short description about you or your products."
+                        />
+                        <p className="text-sm text-muted-foreground text-right">{bio.length} / {BIO_MAX_LENGTH}</p>
+                    </div>
+                </div>
 
+                <Separator />
+                
+                {/* --- Username Section --- */}
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                         <Label htmlFor="username">Public Username</Label>
+                         <div className="relative">
+                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">
+                                {typeof window !== 'undefined' ? `${window.location.host}/` : 'domain.com/'}
+                            </span>
+                            <Input
+                                id="username"
+                                className="pl-36" // Adjust padding to not overlap prefix
+                                value={username}
+                                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+                                autoComplete="off"
+                            />
+                        </div>
+                         <UsernameFeedback status={usernameStatus} username={debouncedUsername} />
+                    </div>
+                </div>
+
+                <Separator />
+                
+                {/* --- Save Section --- */}
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <Button onClick={handleSave} disabled={!canSave} className="w-full sm:w-auto">
+                        {isSaving ? <><Loader2 className="animate-spin mr-2" /> Saving...</> : 'Save changes'}
+                    </Button>
+                    <div className="h-5">
+                       <SaveFeedback status={saveStatus?.status || null} message={saveStatus?.message || null} />
+                    </div>
+                </div>
+
+            </CardContent>
+        </Card>
     </div>
   );
 }
-
-    

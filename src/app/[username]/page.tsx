@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { notFound, useParams } from 'next/navigation';
-import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import {
   collection,
   doc,
@@ -26,6 +26,7 @@ export default function UserPublicPage() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     const fetchUserAndItems = async () => {
@@ -35,52 +36,36 @@ export default function UserPublicPage() {
       }
 
       setLoading(true);
+      setError(false);
       try {
-        // Step 1: Look up the username in the /usernames collection to get the UID
         const usernameRef = doc(firestore, 'usernames', username.toLowerCase());
         const usernameSnap = await getDoc(usernameRef);
 
         if (!usernameSnap.exists()) {
-          console.log(`Username '${username}' not found.`);
           setUser(null);
-          setItems([]);
-          return;
+        } else {
+          const { uid } = usernameSnap.data() as { uid: string };
+          const userRef = doc(firestore, 'users', uid);
+          const userSnap = await getDoc(userRef);
+
+          if (userSnap.exists()) {
+            const userData = { id: userSnap.id, ...userSnap.data() } as UserProfile;
+            setUser(userData);
+
+            const itemsRef = collection(firestore, `users/${uid}/products`);
+            const itemsQuery = query(itemsRef, where('isActive', '==', true));
+            const itemsSnapshot = await getDocs(itemsQuery);
+            const itemsData = itemsSnapshot.docs.map(
+              (doc) => ({ id: doc.id, ...doc.data() } as Item)
+            );
+            setItems(itemsData);
+          } else {
+             setUser(null);
+          }
         }
-
-        const { uid } = usernameSnap.data() as { uid: string };
-
-        // Step 2: Use the UID to fetch the user profile from the /users collection
-        const userRef = doc(firestore, 'users', uid);
-        const userSnap = await getDoc(userRef);
-
-        if (!userSnap.exists()) {
-          console.log(`User profile for UID '${uid}' not found.`);
-          setUser(null);
-          setItems([]);
-          return;
-        }
-        
-        const userData = { id: userSnap.id, ...userSnap.data() } as UserProfile;
-        setUser(userData);
-        
-        // Step 3: Fetch the user's active products
-        const itemsRef = collection(firestore, `users/${uid}/products`);
-        const itemsQuery = query(itemsRef, where('isActive', '==', true));
-        const itemsSnapshot = await getDocs(itemsQuery);
-        const itemsData = itemsSnapshot.docs.map(
-          (doc) => ({ id: doc.id, ...doc.data() } as Item)
-        );
-        setItems(itemsData);
-
-      } catch (error) {
-        console.error('Error fetching user data:', error);
-        setUser(null);
-        setItems([]);
-        const permissionError = new FirestorePermissionError({
-            path: `usernames/${username}`,
-            operation: 'get' 
-        });
-        errorEmitter.emit('permission-error', permissionError);
+      } catch (e) {
+        console.error('Error fetching user data:', e);
+        setError(true);
       } finally {
         setLoading(false);
       }
@@ -89,31 +74,31 @@ export default function UserPublicPage() {
     fetchUserAndItems();
   }, [firestore, username]);
 
-   if (loading) {
-     return (
-        <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8 bg-background">
-            <main className="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center pt-16">
-                <header className="flex flex-col items-center text-center mb-8">
-                    <Skeleton className="w-24 h-24 rounded-full mb-4" />
-                    <Skeleton className="h-8 w-32" />
-                </header>
-                <div className="w-full p-4 md:p-6 rounded-lg bg-card shadow-sm">
-                    <Skeleton className="h-10 w-full" />
-                </div>
-                 <div className="w-full mt-8">
-                    <Skeleton className="h-6 w-40 mb-4" />
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <Skeleton className="h-28 w-full rounded-lg" />
-                        <Skeleton className="h-28 w-full rounded-lg" />
-                        <Skeleton className="h-28 w-full rounded-lg" />
-                    </div>
-                </div>
-            </main>
-        </div>
-     );
-   }
+  if (loading) {
+    return (
+      <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8 bg-muted/40">
+        <main className="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center pt-12 md:pt-16">
+          <header className="flex flex-col items-center text-center mb-8">
+            <Skeleton className="w-24 h-24 rounded-full mb-4" />
+            <Skeleton className="h-8 w-32" />
+          </header>
+          <div className="w-full p-4 md:p-6 rounded-lg bg-card shadow-sm border">
+            <Skeleton className="h-10 w-full" />
+          </div>
+          <div className="w-full mt-8">
+            <Skeleton className="h-6 w-40 mb-4" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Skeleton className="h-28 w-full rounded-lg" />
+              <Skeleton className="h-28 w-full rounded-lg" />
+              <Skeleton className="h-28 w-full rounded-lg" />
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
-  if (!user) {
+  if (error || !user) {
     notFound();
   }
 

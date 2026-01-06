@@ -1,110 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { notFound, useParams } from 'next/navigation';
-import { useFirestore } from '@/firebase';
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  where,
-} from 'firebase/firestore';
+import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ItemSearch from '@/components/public/item-search';
 import FeaturedItems from '@/components/public/featured-items';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import type { UserProfile, Item } from '@/lib/types';
-import { Skeleton } from '@/components/ui/skeleton';
 
-export default function UserPublicPage() {
-  const params = useParams();
-  const username = params.username as string;
-  const firestore = useFirestore();
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [items, setItems] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [userExists, setUserExists] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const fetchUserAndItems = async () => {
-      if (!firestore || !username) {
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-      setUserExists(null);
-
-      try {
-        const usernameRef = doc(firestore, 'usernames', username.toLowerCase());
-        const usernameSnap = await getDoc(usernameRef);
-
-        if (!usernameSnap.exists()) {
-          setUser(null);
-          setUserExists(false);
-        } else {
-          const { uid } = usernameSnap.data() as { uid: string };
-          const userRef = doc(firestore, 'users', uid);
-          const userSnap = await getDoc(userRef);
-
-          if (userSnap.exists()) {
-            setUserExists(true);
-            const userData = { id: userSnap.id, ...userSnap.data() } as UserProfile;
-            setUser(userData);
-
-            const itemsRef = collection(firestore, `users/${uid}/products`);
-            const itemsQuery = query(itemsRef, where('isActive', '==', true));
-            const itemsSnapshot = await getDocs(itemsQuery);
-            const itemsData = itemsSnapshot.docs.map(
-              (doc) => ({ id: doc.id, ...doc.data() } as Item)
-            );
-            setItems(itemsData);
-          } else {
-             setUser(null);
-             setUserExists(false);
-          }
-        }
-      } catch (e) {
-        console.error('Error fetching user data:', e);
-        setUserExists(false);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUserAndItems();
-  }, [firestore, username]);
-
-  if (loading || userExists === null) {
-    return (
-      <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8 bg-muted/40">
-        <main className="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center pt-12 md:pt-16">
-          <header className="flex flex-col items-center text-center mb-8">
-            <Skeleton className="w-24 h-24 rounded-full mb-4" />
-            <Skeleton className="h-8 w-32" />
-          </header>
-          <div className="w-full p-4 md:p-6 rounded-lg bg-card shadow-sm border">
-            <Skeleton className="h-10 w-full" />
-          </div>
-          <div className="w-full mt-8">
-            <Skeleton className="h-6 w-40 mb-4" />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Skeleton className="h-28 w-full rounded-lg" />
-              <Skeleton className="h-28 w-full rounded-lg" />
-              <Skeleton className="h-28 w-full rounded-lg" />
-            </div>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  if (!userExists || !user) {
-    notFound();
-  }
+// This component now receives user and items as props from the server layout
+export default function UserPublicPage({ user, items }: { user: UserProfile; items: Item[] }) {
 
   return (
     <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8 bg-muted/40">

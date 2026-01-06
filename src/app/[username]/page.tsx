@@ -7,12 +7,6 @@ import { Item } from '@/lib/types';
 
 async function getUserData(username: string): Promise<{ user: UserProfile, items: Item[] } | null> {
     
-    console.log({
-      projectId: process.env.FIREBASE_PROJECT_ID,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKeyExists: !!process.env.FIREBASE_PRIVATE_KEY,
-    });
-    
     if (!adminDb) {
       console.error("[Server] Firebase Admin is not initialized. Cannot fetch user data. Check server logs for credential errors.");
       return null;

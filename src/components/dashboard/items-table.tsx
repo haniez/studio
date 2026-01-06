@@ -179,6 +179,10 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
     });
 
     return filtered.sort((a, b) => {
+        // Featured items first
+        if (a.isFeatured && !b.isFeatured) return -1;
+        if (!a.isFeatured && b.isFeatured) return 1;
+
         // Active items before archived
         if (a.isActive && !b.isActive) return -1;
         if (!a.isActive && b.isActive) return 1;

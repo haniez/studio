@@ -46,12 +46,12 @@ export default function UserPublicPage() {
           setUser(null);
           setUserExists(false);
         } else {
-          setUserExists(true);
           const { uid } = usernameSnap.data() as { uid: string };
           const userRef = doc(firestore, 'users', uid);
           const userSnap = await getDoc(userRef);
 
           if (userSnap.exists()) {
+            setUserExists(true);
             const userData = { id: userSnap.id, ...userSnap.data() } as UserProfile;
             setUser(userData);
 

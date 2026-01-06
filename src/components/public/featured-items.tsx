@@ -1,10 +1,11 @@
 'use client';
 
-import type { Item } from '@/lib/types';
 import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { ShoppingCart } from 'lucide-react';
+import type { Item } from '@/lib/types';
 import Link from 'next/link';
-import { Button } from '../ui/button';
-import { ExternalLink } from 'lucide-react';
 
 export default function FeaturedItems({ items }: { items: Item[] }) {
   const featuredItems = items.filter((item) => item.isFeatured);
@@ -15,34 +16,35 @@ export default function FeaturedItems({ items }: { items: Item[] }) {
 
   return (
     <div className="w-full mt-8">
-      <h2 className="text-lg font-semibold text-center mb-4 font-headline">
-        Featured Items
-      </h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <h2 className="text-lg font-semibold mb-4 text-center">Featured Items</h2>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {featuredItems.map((item) => (
-          <div key={item.id} className="relative group overflow-hidden rounded-lg bg-card border shadow-sm flex flex-col">
-            {item.imageUrl && (
-              <Image
-                src={item.imageUrl}
-                alt={item.title}
-                width={400}
-                height={400}
-                className="object-cover w-full h-48 group-hover:scale-105 transition-transform duration-300"
-                data-ai-hint={item.imageHint}
-              />
-            )}
-            <div className="p-4 flex flex-col flex-1">
-              <p className="text-xs text-muted-foreground">#{item.itemNumber}</p>
-              <h3 className="font-semibold text-base leading-tight truncate flex-1 mb-2" title={item.title}>
-                {item.title}
-              </h3>
-              <Button asChild className="w-full mt-auto">
-                <a href={item.finalUrl} target="_blank" rel="noopener noreferrer">
-                  {item.ctaLabel} <ExternalLink className="ml-2 h-4 w-4" />
-                </a>
+          <Card key={item.id} className="overflow-hidden flex flex-col">
+            <CardContent className="p-4 flex-1">
+              {item.imageUrl && (
+                <div className="aspect-square relative w-full mb-4">
+                    <Image
+                    src={item.imageUrl}
+                    alt={item.title}
+                    fill
+                    className="rounded-md object-cover"
+                    />
+                </div>
+              )}
+              <div className='text-center'>
+                <p className="font-bold">#{item.itemNumber}</p>
+                <p className="font-medium truncate">{item.title}</p>
+              </div>
+            </CardContent>
+            <CardFooter className="p-2">
+              <Button asChild className="w-full">
+                <Link href={item.finalUrl} target="_blank">
+                  <ShoppingCart className="mr-2 h-4 w-4" />
+                  {item.ctaLabel}
+                </Link>
               </Button>
-            </div>
-          </div>
+            </CardFooter>
+          </Card>
         ))}
       </div>
     </div>

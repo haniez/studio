@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Edit, Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import { MoreHorizontal, Archive, ArchiveRestore, Trash2 } from "lucide-react";
 import { Label } from "../ui/label";
 import { Card, CardContent } from "../ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
@@ -111,10 +111,6 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
               </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                  <DropdownMenuItem disabled>
-                      <Edit className="mr-2 h-4 w-4" />
-                      <span>Edit</span>
-                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => handleStatusChange(!item.isActive)}>
                       {item.isActive ? (
                         <>

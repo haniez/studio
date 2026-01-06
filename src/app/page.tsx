@@ -5,9 +5,9 @@ import { Check, Search, ArrowRight, ShoppingCart, BarChart } from 'lucide-react'
 import Header from '@/components/header';
 import Footer from '@/components/footer';
 import Image from 'next/image';
-import { placeholderImages } from '@/lib/placeholder-images.json';
+import imageData from '@/lib/placeholder-images.json';
 
-const publicProfileImage = placeholderImages.find(p => p.id === 'public-profile-mockup');
+const publicProfileImage = imageData.placeholderImages.find(p => p.id === 'public-profile-mockup');
 
 export default function Home() {
   return (

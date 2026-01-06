@@ -68,6 +68,7 @@ function ProfileHeaderSkeleton() {
       <div className="space-y-2 text-center sm:text-left">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-6 w-32" />
+        <Skeleton className="h-5 w-64 mt-1" />
       </div>
     </div>
   );
@@ -193,6 +194,7 @@ export default function UserPublicPage() {
             <div className="space-y-1">
               <h1 className="text-3xl font-bold">{userProfile.displayName}</h1>
               <p className="text-muted-foreground">@{userProfile.username}</p>
+              {userProfile.bio && <p className="text-sm max-w-md">{userProfile.bio}</p>}
             </div>
           </header>
         ) : (

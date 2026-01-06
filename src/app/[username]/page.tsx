@@ -9,8 +9,6 @@ import {
   getDocs,
   limit,
   orderBy,
-  doc,
-  getDoc,
 } from 'firebase/firestore';
 import { db } from '@/firebase/client';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -21,9 +19,6 @@ import { Search, Star } from 'lucide-react';
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import Image from 'next/image';
@@ -100,9 +95,6 @@ export default function UserPublicPage() {
       setIsLoadingProfile(true);
       setError(null);
       try {
-        const usernamesRef = collection(db, 'usernames');
-        const q = query(usernamesRef, where('uid', '!=', null), limit(1)); // This is a bit of a hack to find a user by username, since we store username in the user doc
-        
         const usersRef = collection(db, 'users');
         const userQuery = query(usersRef, where('username', '==', username.toLowerCase()), limit(1));
 

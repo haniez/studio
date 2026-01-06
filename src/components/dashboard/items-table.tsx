@@ -61,7 +61,7 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
       </div>
 
       {/* Right Side */}
-      <div className="flex items-center gap-4 self-start md:self-center w-full md:w-auto justify-between">
+      <div className="flex items-center gap-4 self-stretch md:self-center w-full md:w-auto justify-between">
         <div className="flex items-center space-x-2">
             <Switch 
                 id={`featured-${item.id}`} 
@@ -191,8 +191,8 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
   }
 
   return (
-    <div className="border rounded-lg">
-      {sortedAndFilteredItems.map((item) => (
+    <div>
+      {sortedAndFilteredItems.map((item, index) => (
         <ItemRow 
           key={item.id} 
           item={item} 

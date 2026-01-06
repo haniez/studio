@@ -47,19 +47,23 @@ export default function ProductsPage() {
         </CardContent>
       </Card>
       
-      <div className="space-y-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search by item #, product name, or platform..."
-            className="w-full pl-10"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-        <ItemsTable userId={user.uid} searchTerm={debouncedSearchTerm} />
-      </div>
+      <Card>
+        <CardContent className="p-0">
+          <div className="p-4 border-b">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="Search by item #, product name, or platform..."
+                className="w-full pl-10"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+          <ItemsTable userId={user.uid} searchTerm={debouncedSearchTerm} />
+        </CardContent>
+      </Card>
     </div>
   );
 }

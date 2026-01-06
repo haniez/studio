@@ -111,7 +111,7 @@ export default function UserPublicPage() {
         const usernameSnap = await getDoc(usernameRef);
 
         if (!usernameSnap.exists()) {
-          setError('User not found.');
+          setError('This store is no longer available.');
           setUserProfile(null);
         } else {
           const { uid } = usernameSnap.data();

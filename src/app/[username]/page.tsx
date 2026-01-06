@@ -19,10 +19,6 @@ import { Logo } from '@/components/logo';
 import type { UserProfile, Item } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 
-type Props = {
-  params: { username: string };
-};
-
 export default function UserPublicPage() {
   const params = useParams();
   const username = params.username as string;
@@ -41,7 +37,7 @@ export default function UserPublicPage() {
       setLoading(true);
       try {
         // Step 1: Look up the username in the /usernames collection to get the UID
-        const usernameRef = doc(firestore, 'usernames', username);
+        const usernameRef = doc(firestore, 'usernames', username.toLowerCase());
         const usernameSnap = await getDoc(usernameRef);
 
         if (!usernameSnap.exists()) {
@@ -122,33 +118,35 @@ export default function UserPublicPage() {
   }
 
   return (
-    <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8 bg-background">
-      <main className="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center pt-16">
+    <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8 bg-muted/40">
+      <main className="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center pt-12 md:pt-16">
         <header className="flex flex-col items-center text-center mb-8">
-          <Avatar className="w-24 h-24 mb-4 border-4 border-card shadow-md">
+          <Avatar className="w-24 h-24 mb-4 border-4 border-background shadow-sm">
             <AvatarImage src={user.avatarUrl} alt={user.username} />
             <AvatarFallback>
               {user.username.charAt(0).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <h1 className="text-2xl font-bold font-headline">@{user.username}</h1>
+          <h1 className="text-2xl font-bold">@{user.username}</h1>
         </header>
 
-        <div className="w-full p-4 md:p-6 rounded-lg bg-card shadow-sm">
+        <div className="w-full p-4 md:p-6 rounded-lg bg-card shadow-sm border">
           <ItemSearch items={items} />
         </div>
 
         <FeaturedItems items={items} />
       </main>
-      {user.planId === 'free' && (
-        <div className="fixed bottom-4 right-4">
-          <Link href="/" target="_blank" rel="noopener noreferrer">
-            <div className="flex items-center gap-2 bg-card/80 backdrop-blur-sm px-3 py-2 rounded-lg shadow-sm border text-sm text-muted-foreground">
-              Powered by <Logo className="h-4" />
+      
+      <footer className="w-full max-w-2xl mx-auto text-center py-4">
+        {user.planId === 'free' && (
+            <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                Powered by 
+                <Link href="/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-semibold text-foreground">
+                    <Logo className="h-4" />LinkItem
+                </Link>
             </div>
-          </Link>
-        </div>
-      )}
+        )}
+      </footer>
     </div>
   );
 }

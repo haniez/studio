@@ -29,17 +29,16 @@ export function useUser() {
   const {
     data: userProfile,
     isLoading: isProfileLoading,
-    error: authError,
+    error: profileError,
   } = useDoc(userDocRef);
 
-  // The user is loading if the profile is loading OR if the firestore instance isn't ready.
-  // The useDoc hook now handles the loading state until a valid doc ref is passed.
-  const isUserLoading = isProfileLoading;
+  // The user is loading if the profile is loading OR if the auth state is still loading.
+  const isUserLoading = auth.loading || isProfileLoading;
 
   return {
     user,
     userProfile,
     isUserLoading,
-    authError,
+    authError: profileError, // Pass through the error from useDoc
   };
 }

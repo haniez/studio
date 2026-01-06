@@ -66,13 +66,6 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
     });
   };
 
-  const getStatus = () => {
-    if (item.isActive) return { text: 'Active', variant: 'success' as const };
-    return { text: 'Archived', variant: 'secondary' as const };
-  }
-
-  const status = getStatus();
-
   return (
     <Card className={cn("overflow-hidden w-full", !item.isActive && 'opacity-60 bg-muted/50')}>
       <CardContent className="p-4 space-y-3">
@@ -85,8 +78,12 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
         {/* Row 2: Metadata */}
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>{item.platform}</span>
-          <span>•</span>
-          <Badge variant={status.variant} className="py-0.5 px-1.5 text-xs font-medium">{status.text}</Badge>
+          {!item.isActive && (
+            <>
+              <span>•</span>
+              <Badge variant="secondary" className="py-0.5 px-1.5 text-xs font-medium">Archived</Badge>
+            </>
+          )}
         </div>
 
         {/* Row 3: Visibility & Actions */}

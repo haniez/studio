@@ -43,7 +43,7 @@ export default function DashboardPage() {
         <CardHeader>
           <CardTitle>Your bio link</CardTitle>
           <CardDescription>
-            Share this link in your bio and tell buyers to search by item number.
+            Share this link in your bio and tell buyers to search by item number (e.g. “item #12”).
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col sm:flex-row items-start sm:items-center gap-4">

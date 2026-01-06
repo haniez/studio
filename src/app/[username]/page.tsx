@@ -162,10 +162,6 @@ export default function UserPublicPage() {
     return activeItems.filter(item => item.isFeatured).slice(0,3);
   }, [activeItems]);
 
-  const regularItems = useMemo(() => {
-    return activeItems.filter(item => !item.isFeatured);
-  }, [activeItems]);
-
   const searchResults = useMemo(() => {
     if (!search) return null; // If no search, we don't show search results.
     if (!activeItems) return [];
@@ -241,15 +237,6 @@ export default function UserPublicPage() {
                     <h2 className="text-xl font-bold flex items-center gap-2"><Star className="text-yellow-500" /> Featured Items</h2>
                     <div className="flex flex-wrap gap-2">
                       {featuredItems.map(item => <FeaturedItemButton key={item.id} item={item} />)}
-                    </div>
-                  </div>
-                )}
-
-                {regularItems.length > 0 && (
-                   <div className="space-y-4">
-                    <h2 className="text-xl font-bold">All Items</h2>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {regularItems.map(item => <ItemCard key={item.id} item={item} />)}
                     </div>
                   </div>
                 )}

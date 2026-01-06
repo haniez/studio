@@ -22,7 +22,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { Loader2 } from "lucide-react";
 
 // --- Username Validation ---
-const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,15}$/;
+const USERNAME_REGEX = /^[a-z0-9-]{3,20}$/;
 
 const UsernameStatus = {
   CHECKING: 'checking',
@@ -43,7 +43,7 @@ function UsernameFeedback({ status, username }: { status: string, username: stri
     case UsernameStatus.UNAVAILABLE:
       return <p className="text-sm text-destructive">@{username} is already taken.</p>;
     case UsernameStatus.INVALID:
-      return <p className="text-sm text-destructive">Usernames must be 3-15 characters long and can only contain letters, numbers, and underscores.</p>;
+      return <p className="text-sm text-destructive">Usernames must be 3-20 characters and can only contain lowercase letters, numbers, and dashes.</p>;
     default:
       return null;
   }
@@ -72,7 +72,7 @@ export default function SignupPage() {
     }
 
     setUsernameStatus(UsernameStatus.CHECKING);
-    const usernameRef = doc(db, 'usernames', uname.toLowerCase());
+    const usernameRef = doc(db, 'usernames', uname);
     const docSnap = await getDoc(usernameRef);
     setUsernameStatus(docSnap.exists() ? UsernameStatus.UNAVAILABLE : UsernameStatus.AVAILABLE);
   }, []);
@@ -84,13 +84,14 @@ export default function SignupPage() {
 
   const createUserData = async (user: User, uname: string, isGoogleSignIn: boolean = false) => {
     const batch = writeBatch(db);
+    const finalUsername = uname.toLowerCase();
 
     // 1. User profile document
     const userRef = doc(db, "users", user.uid);
-    const displayName = isGoogleSignIn ? user.displayName : uname;
+    const displayName = isGoogleSignIn ? user.displayName : finalUsername;
     const userProfileData = {
       id: user.uid,
-      username: uname.toLowerCase(),
+      username: finalUsername,
       email: user.email,
       displayName: displayName,
       planId: 'free',
@@ -99,7 +100,7 @@ export default function SignupPage() {
     batch.set(userRef, userProfileData, { merge: true });
 
     // 2. Username lookup document
-    const usernameRef = doc(db, "usernames", uname.toLowerCase());
+    const usernameRef = doc(db, "usernames", finalUsername);
     batch.set(usernameRef, { uid: user.uid });
 
     // Commit the batch
@@ -107,7 +108,7 @@ export default function SignupPage() {
 
     // Update auth profile display name if it's an email sign up
     if (!isGoogleSignIn && auth.currentUser) {
-       await updateProfile(auth.currentUser, { displayName: uname });
+       await updateProfile(auth.currentUser, { displayName: finalUsername });
     }
   };
 
@@ -138,10 +139,10 @@ export default function SignupPage() {
       const user = result.user;
       if (user) {
         // For Google Sign-Up, we need a username. We'll derive it from the email.
-        const googleUsername = user.email ? user.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') : 'user' + Date.now();
+        const googleUsername = user.email ? user.email.split('@')[0].replace(/[^a-z0-9-]/g, '').toLowerCase() : 'user' + Date.now();
         
         // We must check if this generated username is available.
-        const usernameRef = doc(db, 'usernames', googleUsername.toLowerCase());
+        const usernameRef = doc(db, 'usernames', googleUsername);
         const usernameSnap = await getDoc(usernameRef);
         
         let finalUsername = googleUsername;
@@ -192,7 +193,7 @@ export default function SignupPage() {
                 placeholder="acme" 
                 required 
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => setUsername(e.target.value.toLowerCase())}
                 autoComplete="off"
               />
               <UsernameFeedback status={usernameStatus} username={debouncedUsername} />

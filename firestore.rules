@@ -54,10 +54,10 @@ service cloud.firestore {
 
     /**
      * Validates that the username string conforms to the required format.
-     * Usernames must be 3-15 characters long and contain only letters, numbers, and underscores.
+     * Usernames must be 3-20 characters long and contain only lowercase letters, numbers, and dashes.
      */
     function isValidUsernameFormat(username) {
-        return username.matches('^[a-zA-Z0-9_]{3,15}$');
+        return username.matches('^[a-z0-9-]{3,20}$');
     }
 
     /**

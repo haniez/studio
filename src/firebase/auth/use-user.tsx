@@ -25,19 +25,19 @@ export function useUser() {
   const user = auth.currentUser;
 
   const userDocRef = useMemo(
-    () => (user ? doc(firestore, `users/${user.uid}`) : undefined),
+    () => (user && firestore ? doc(firestore, `users/${user.uid}`) : undefined),
     [user, firestore]
   );
   const {
     data: userProfile,
-    isLoading: isAuthLoading,
+    isLoading: isUserLoading,
     error: authError,
   } = useDoc(userDocRef);
 
   return {
     user,
     userProfile,
-    isAuthLoading,
+    isUserLoading: isUserLoading || !firestore,
     authError,
   };
 }

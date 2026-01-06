@@ -15,12 +15,19 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { Item } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, doc, updateDoc } from 'firebase/firestore';
+import { collection, doc, updateDoc, query, orderBy } from 'firebase/firestore';
+import { cn } from "@/lib/utils";
 
 export default function ItemsTable({ userId }: { userId: string }) {
   const firestore = useFirestore();
-  const itemsRef = useMemoFirebase(() => collection(firestore, 'users', userId, 'products'), [firestore, userId]);
-  const { data: items, isLoading } = useCollection<Item>(itemsRef);
+  const itemsQuery = useMemoFirebase(() => 
+    query(
+      collection(firestore, 'users', userId, 'products'),
+      orderBy('itemNumber', 'asc')
+    ), 
+    [firestore, userId]
+  );
+  const { data: items, isLoading } = useCollection<Item>(itemsQuery);
   const { toast } = useToast();
   // This should come from user data, hardcoded for now.
   const userPlan = 'pro'; 
@@ -58,7 +65,15 @@ export default function ItemsTable({ userId }: { userId: string }) {
     return <p>Loading items...</p>
   }
 
-  const sortedItems = items?.sort((a, b) => a.itemNumber - b.itemNumber);
+  if (!items || items.length === 0) {
+    return (
+      <div className="text-center text-muted-foreground bg-secondary/50 p-8 rounded-md">
+        <p className="font-medium">You haven&apos;t added any items yet.</p>
+        <p className="text-sm">Items are referenced by number. Add your first item above to get started.</p>
+      </div>
+    )
+  }
+
 
   return (
     <Table>
@@ -71,14 +86,14 @@ export default function ItemsTable({ userId }: { userId: string }) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {sortedItems?.map((item) => (
-          <TableRow key={item.id}>
+        {items?.map((item) => (
+          <TableRow key={item.id} className={cn(!item.isActive && 'text-muted-foreground bg-muted/50')}>
             <TableCell className="font-bold text-lg">
               #{item.itemNumber}
             </TableCell>
             <TableCell>
               <div className="font-medium">{item.title}</div>
-              <div className="text-sm text-muted-foreground">{item.platform}</div>
+              <div className="text-sm">{item.platform}</div>
             </TableCell>
             <TableCell>
               <Badge variant={item.isFeatured ? "default" : item.isActive ? "secondary" : "outline"}>

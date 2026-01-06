@@ -7,7 +7,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import AddItemForm from '@/components/dashboard/add-item-form';
 import { useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Copy, Eye } from 'lucide-react';
@@ -20,7 +19,9 @@ export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
 
-  const bioLink = user?.username ? `linkitem.com/${user.username}` : '';
+  // This check handles the case where the user object is loading or not yet available.
+  const username = user?.displayName?.toLowerCase();
+  const bioLink = username ? `linkitem.com/${username}` : '';
 
   const copyBioLink = () => {
     if (navigator.clipboard) {
@@ -33,7 +34,6 @@ export default function DashboardPage() {
     return (
       <div className="space-y-8">
         <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-40 w-full" />
         <Skeleton className="h-64 w-full" />
       </div>
     );
@@ -55,24 +55,15 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={copyBioLink}>
+            <Button variant="outline" onClick={copyBioLink} disabled={!bioLink}>
               <Copy className="mr-2 h-4 w-4" /> Copy Link
             </Button>
-            <Button asChild>
-              <Link href={`/${user.username}`} target="_blank">
+            <Button asChild disabled={!bioLink}>
+              <Link href={`/${username}`} target="_blank">
                 <Eye className="mr-2 h-4 w-4" /> Preview
               </Link>
             </Button>
           </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Add new item</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AddItemForm userId={user.uid} />
         </CardContent>
       </Card>
 

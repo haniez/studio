@@ -138,6 +138,15 @@ function MainNav() {
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+
+  const getPageTitle = () => {
+    if (pathname.startsWith('/dashboard')) return 'Dashboard';
+    if (pathname.startsWith('/products')) return 'Products';
+    if (pathname.startsWith('/billing')) return 'Billing';
+    return 'Dashboard';
+  }
+
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
       <div className="hidden border-r bg-card md:block">
@@ -172,24 +181,26 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   <span className="sr-only">Toggle navigation menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="flex flex-col">
+              <SheetContent side="left" className="flex flex-col p-0">
                 <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
                    <Link href="/" className="flex items-center gap-2 font-semibold">
                       <Logo className="h-6 w-6" />
                       <span className="">LinkItem</span>
                   </Link>
                 </div>
-                <MainNav />
+                 <div className="flex-1 py-4">
+                  <MainNav />
+                </div>
                 <div className="mt-auto p-4 border-t">
                     <UserNav />
                 </div>
               </SheetContent>
             </Sheet>
           </HydrationSafe>
-           <div className="flex-1 text-center font-semibold">Dashboard</div>
+           <div className="flex-1 text-center font-semibold">{getPageTitle()}</div>
             <div className='w-8'></div>
         </header>
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-muted/40">
           {children}
         </main>
       </div>

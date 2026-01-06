@@ -4,12 +4,11 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Loader2, ShoppingCart } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { extractProductDetails } from '@/ai/flows/extract-product-details';
 import { placeholderImages } from '@/lib/placeholder-images.json';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -76,8 +75,15 @@ export default function AddItemForm({ userId }: { userId: string }) {
     if (!fetchedDetails || !userId || !fetchedDetails.productTitle) return;
     
     const itemsRef = collection(firestore, 'users', userId, 'products');
-    const itemsSnapshot = await getDocs(itemsRef);
-    const newItemNumber = itemsSnapshot.size + 1;
+
+    // To get the next item number, we need to find the highest existing number.
+    const q = query(itemsRef, where('sellerId', '==', userId));
+    const itemsSnapshot = await getDocs(q);
+    const maxItemNumber = itemsSnapshot.docs.reduce((max, doc) => {
+        const item = doc.data() as Item;
+        return item.itemNumber > max ? item.itemNumber : max;
+    }, 0);
+    const newItemNumber = maxItemNumber + 1;
     
     const newItem: Omit<Item, 'id'> = {
       sellerId: userId,
@@ -112,16 +118,19 @@ export default function AddItemForm({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        Paste a Shopee or Lazada affiliate link to automatically extract product details.
+      </p>
       <div className="flex gap-2">
         <Input
           id="url"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          placeholder="Paste Shopee or Lazada affiliate link"
+          placeholder="https://shopee.com.my/your-affiliate-link..."
           disabled={isLoading || !!fetchedDetails}
         />
         {!fetchedDetails && (
-          <Button onClick={handleFetchDetails} disabled={isLoading} className='w-32'>
+          <Button onClick={handleFetchDetails} disabled={isLoading || !url} className='w-32'>
             {isLoading ? <Loader2 className="animate-spin" /> : 'Preview item'}
           </Button>
         )}

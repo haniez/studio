@@ -1,27 +1,25 @@
 
 import { notFound } from 'next/navigation';
-import { getFirestore, doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
-import { initializeFirebase } from '@/firebase/server';
+import { adminDb } from '@/firebase/server';
 import type { UserProfile, Item } from '@/lib/types';
 import PublicPageClient from '@/components/public/public-page-client';
 
 async function getUserData(username: string) {
-    const { firestore } = initializeFirebase();
+    console.log(`[Server] Getting user data for: ${username}`);
+    const usernameRef = adminDb.collection('usernames').doc(username.toLowerCase());
+    const usernameSnap = await usernameRef.get();
 
-    const usernameRef = doc(firestore, 'usernames', username.toLowerCase());
-    const usernameSnap = await getDoc(usernameRef);
-
-    if (!usernameSnap.exists()) {
+    if (!usernameSnap.exists) {
         console.log(`[Server] Username document not found for: ${username.toLowerCase()}`);
         return null;
     }
     console.log(`[Server] Found username doc for: ${username.toLowerCase()}`);
 
     const { uid } = usernameSnap.data() as { uid: string };
-    const userRef = doc(firestore, 'users', uid);
-    const userSnap = await getDoc(userRef);
+    const userRef = adminDb.collection('users').doc(uid);
+    const userSnap = await userRef.get();
 
-    if (!userSnap.exists()) {
+    if (!userSnap.exists) {
         console.log(`[Server] User profile document not found for UID: ${uid}`);
         return null;
     }
@@ -29,9 +27,9 @@ async function getUserData(username: string) {
     
     const user = { id: userSnap.id, ...userSnap.data() } as UserProfile;
 
-    const itemsRef = collection(firestore, `users/${uid}/products`);
-    const itemsQuery = query(itemsRef, where('isActive', '==', true));
-    const itemsSnapshot = await getDocs(itemsQuery);
+    const itemsRef = adminDb.collection(`users/${uid}/products`);
+    const itemsQuery = itemsRef.where('isActive', '==', true);
+    const itemsSnapshot = await itemsQuery.get();
     
     const items = itemsSnapshot.docs.map(doc => {
         const data = doc.data();
@@ -69,4 +67,3 @@ export default async function UserPublicPage({ params }: { params: { username: s
   // Pass the fetched data to the Client Component
   return <PublicPageClient user={data.user} items={data.items} />;
 }
-

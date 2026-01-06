@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Star, Archive, ArchiveRestore } from "lucide-react";
+import { MoreHorizontal, Copy, Link as LinkIcon, Edit } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { Item } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -19,18 +19,17 @@ import { cn } from "@/lib/utils";
 import { useMemo } from "react";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { db } from "@/firebase/client";
+import { Switch } from "../ui/switch";
 
 export default function ItemsTable({ userId, searchTerm }: { userId: string, searchTerm?: string }) {
   const itemsQuery = useMemo(() => {
     if (!userId) return null;
-    // Only sort by itemNumber to avoid needing a composite index.
-    // All filtering will happen client-side.
     return query(
       collection(db, 'users', userId, 'products'),
       orderBy('itemNumber', 'asc')
     )
-  }, [userId]
-  );
+  }, [userId]);
+  
   const { data: items, isLoading } = useCollection<Item>(itemsQuery);
   const { toast } = useToast();
   // This should come from user data, hardcoded for now.
@@ -47,10 +46,9 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
     );
   }, [items, searchTerm]);
 
-  const handleFeatureChange = async (item: Item) => {
+  const handleFeatureChange = async (item: Item, newFeatured: boolean) => {
     const featuredCount = items?.filter(i => i.isFeatured && i.isActive).length || 0;
     const planLimit = userPlan === 'pro' ? 3 : 1;
-    const newFeatured = !item.isFeatured;
 
     if (newFeatured && featuredCount >= planLimit) {
       toast({
@@ -65,17 +63,28 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
     await updateDoc(itemRef, { isFeatured: newFeatured });
   };
 
-  const handleArchiveChange = async (item: Item) => {
+  const handleStatusChange = async (item: Item, newStatus: boolean) => {
     const itemRef = doc(db, 'users', userId, 'products', item.id);
-    const newStatus = !item.isActive;
-    // If we are archiving an item, it can't be featured
     const updateData: { isActive: boolean; isFeatured?: boolean } = { isActive: newStatus };
+    // If we are archiving an item, it can't be featured
     if (!newStatus) {
       updateData.isFeatured = false;
     }
     await updateDoc(itemRef, updateData);
   }
-  
+
+  const copyToClipboard = (text: string, successMessage: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: successMessage });
+  };
+
+  const getPublicItemUrl = (item: Item) => {
+    // This is a simplified version. A real implementation might need user's public username.
+    // For now, it copies the direct affiliate link as a fallback.
+     if (typeof window === 'undefined') return item.finalUrl;
+     return `${window.location.origin}/#search=${item.itemNumber}`;
+  }
+
   if (isLoading) {
     return <p>Loading items...</p>
   }
@@ -102,26 +111,40 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-24">Item #</TableHead>
           <TableHead>Item</TableHead>
-          <TableHead className="hidden sm:table-cell">Status</TableHead>
-          <TableHead className="text-right w-20 sm:w-32">Actions</TableHead>
+          <TableHead className="w-32">Status</TableHead>
+          <TableHead className="w-32">Featured</TableHead>
+          <TableHead className="text-right w-20">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {filteredItems.map((item) => (
           <TableRow key={item.id} className={cn(!item.isActive && 'text-muted-foreground bg-muted/50')}>
-            <TableCell className="font-bold text-lg">
-              #{item.itemNumber}
+            <TableCell>
+              <div className="font-bold text-lg">#{item.itemNumber}</div>
+              <div className="text-sm text-muted-foreground truncate max-w-[150px] sm:max-w-xs">{item.title}</div>
             </TableCell>
             <TableCell>
-              <div className="font-medium truncate max-w-[150px] sm:max-w-xs">{item.title}</div>
-              <div className="text-sm">{item.platform}</div>
+               <div className="flex flex-col gap-2">
+                 <Switch
+                    id={`status-${item.id}`}
+                    checked={item.isActive}
+                    onCheckedChange={(checked) => handleStatusChange(item, checked)}
+                    aria-label="Toggle item status"
+                  />
+                  <Badge variant={item.isActive ? "secondary" : "outline"}>
+                    {item.isActive ? 'Active' : 'Archived'}
+                  </Badge>
+               </div>
             </TableCell>
-            <TableCell className="hidden sm:table-cell">
-              <Badge variant={item.isFeatured && item.isActive ? "default" : item.isActive ? "secondary" : "outline"}>
-                {item.isFeatured && item.isActive ? 'Featured' : item.isActive ? 'Active' : 'Archived'}
-              </Badge>
+             <TableCell>
+               <Switch
+                  id={`featured-${item.id}`}
+                  checked={item.isFeatured}
+                  onCheckedChange={(checked) => handleFeatureChange(item, checked)}
+                  disabled={!item.isActive}
+                  aria-label="Toggle featured status"
+                />
             </TableCell>
             <TableCell className="text-right">
               <DropdownMenu>
@@ -132,22 +155,13 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                   <DropdownMenuItem onClick={() => handleFeatureChange(item)} disabled={!item.isActive}>
-                    <Star className="mr-2 h-4 w-4" />
-                    {item.isFeatured ? 'Unfeature' : 'Feature'}
+                   <DropdownMenuItem onClick={() => copyToClipboard(getPublicItemUrl(item), "Public link copied!")}>
+                    <LinkIcon className="mr-2 h-4 w-4" />
+                    Copy public link
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleArchiveChange(item)}>
-                    {item.isActive ? (
-                        <>
-                          <Archive className="mr-2 h-4 w-4" />
-                          Archive
-                        </>
-                    ) : (
-                        <>
-                          <ArchiveRestore className="mr-2 h-4 w-4" />
-                          Unarchive
-                        </>
-                    )}
+                   <DropdownMenuItem onClick={() => copyToClipboard(item.finalUrl, "Affiliate link copied!")}>
+                    <Copy className="mr-2 h-4 w-4" />
+                    Copy affiliate link
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

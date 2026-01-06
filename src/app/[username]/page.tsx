@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { useFirestore } from '@/firebase';
 import {
   collection,
@@ -19,12 +19,9 @@ import type { UserProfile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Item } from '@/lib/types';
 
-type Props = {
-  params: { username: string };
-};
-
-export default function UserPublicPage({ params }: Props) {
-  const { username } = params;
+export default function UserPublicPage() {
+  const params = useParams();
+  const username = params.username as string;
   const firestore = useFirestore();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -32,6 +29,8 @@ export default function UserPublicPage({ params }: Props) {
 
   useEffect(() => {
     const fetchUserAndItems = async () => {
+      if (!firestore || !username) return;
+
       setLoading(true);
       try {
         const usersRef = collection(firestore, 'users');
@@ -67,9 +66,7 @@ export default function UserPublicPage({ params }: Props) {
       }
     };
 
-    if (firestore && username) {
-      fetchUserAndItems();
-    }
+    fetchUserAndItems();
   }, [firestore, username]);
 
    if (loading) {

@@ -1,14 +1,11 @@
-'use client';
-
 import { notFound } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ItemSearch from '@/components/public/item-search';
 import FeaturedItems from '@/components/public/featured-items';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
-import { useFirestore } from '@/firebase';
+import { initializeFirebase } from '@/firebase/server';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
 import type { UserProfile } from '@/lib/types';
 import type { Item } from '@/lib/types';
 
@@ -16,57 +13,34 @@ type Props = {
   params: { username: string };
 };
 
-export default function UserPublicPage({ params }: Props) {
-  const username = params.username;
-  const firestore = useFirestore();
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [items, setItems] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchUserAndItems = async () => {
-      setLoading(true);
-      if (!firestore) {
-        setLoading(false);
-        return;
-      };
-      const usersRef = collection(firestore, 'users');
-      const q = query(usersRef, where('username', '==', username), limit(1));
-      const querySnapshot = await getDocs(q);
-
-      if (querySnapshot.empty) {
-        setLoading(false);
-        return;
-      }
-
-      const userDoc = querySnapshot.docs[0];
-      const userData = userDoc.data() as UserProfile;
-      
-      const itemsRef = collection(firestore, `users/${userDoc.id}/products`);
-      const itemsSnapshot = await getDocs(itemsRef);
-      const userItems = itemsSnapshot.docs.map(doc => doc.data() as Item);
-      
-      setUser(userData);
-      setItems(userItems);
-      setLoading(false);
-    };
-
-    fetchUserAndItems();
-  }, [firestore, username]);
-
-  if (loading) {
-     return (
-      <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8">
-        <main className="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center pt-16">
-          <header className="flex flex-col items-center text-center mb-8">
-            <div className="w-24 h-24 mb-4 rounded-full bg-muted animate-pulse" />
-            <div className="h-8 w-32 rounded-md bg-muted animate-pulse" />
-          </header>
-          <div className="w-full h-16 rounded-lg bg-card animate-pulse" />
-        </main>
-      </div>
-     )
+async function getUserAndItems(username: string) {
+  const { firestore } = initializeFirebase();
+  if (!firestore) {
+    return { user: null, items: [] };
   }
+
+  const usersRef = collection(firestore, 'users');
+  const q = query(usersRef, where('username', '==', username), limit(1));
+  const querySnapshot = await getDocs(q);
+
+  if (querySnapshot.empty) {
+    return { user: null, items: [] };
+  }
+
+  const userDoc = querySnapshot.docs[0];
+  const user = userDoc.data() as UserProfile;
+
+  const itemsRef = collection(firestore, `users/${userDoc.id}/products`);
+  const itemsSnapshot = await getDocs(itemsRef);
+  const items = itemsSnapshot.docs.map(doc => doc.data() as Item);
+
+  return { user, items };
+}
+
+
+export default async function UserPublicPage({ params }: Props) {
+  const { username } = params;
+  const { user, items } = await getUserAndItems(username);
 
   if (!user) {
     notFound();

@@ -9,7 +9,7 @@ async function getUserData(username: string): Promise<{ user: UserProfile, items
     console.log(`[Server] Getting user data for: ${username}`);
     
     if (!adminDb) {
-      console.error("[Server] Firebase Admin is not initialized. Cannot fetch user data.");
+      console.error("[Server] Firebase Admin is not initialized. Cannot fetch user data. Check .env file.");
       return null;
     }
 

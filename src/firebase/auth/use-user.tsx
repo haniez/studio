@@ -1,6 +1,6 @@
 'use client';
 import { useMemo } from 'react';
-import { User, onAuthStateChanged } from 'firebase/auth';
+import { User } from 'firebase/auth';
 import { useAuth } from '@/firebase';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { doc } from 'firebase/firestore';
@@ -28,16 +28,20 @@ export function useUser() {
     () => (user && firestore ? doc(firestore, `users/${user.uid}`) : undefined),
     [user, firestore]
   );
+  
   const {
     data: userProfile,
-    isLoading: isUserLoading,
+    isLoading: isProfileLoading,
     error: authError,
   } = useDoc(userDocRef);
+
+  // The user is loading if the profile is loading OR if the firestore instance isn't ready yet.
+  const isUserLoading = isProfileLoading || !firestore;
 
   return {
     user,
     userProfile,
-    isUserLoading: isUserLoading || !firestore,
+    isUserLoading,
     authError,
   };
 }

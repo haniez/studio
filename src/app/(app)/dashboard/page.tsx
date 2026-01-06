@@ -18,24 +18,25 @@ import { useEffect, useState } from 'react';
 
 function BioLinkCard({ username }: { username: string }) {
   const { toast } = useToast();
-  
-  if (!username) {
-    return null;
-  }
+  const [publicUrl, setPublicUrl] = useState('');
 
-  const getPublicUrl = () => {
-    if (typeof window === 'undefined') return '';
-    return `${window.location.origin}/${username}`;
-  };
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setPublicUrl(`${window.location.origin}/${username}`);
+    }
+  }, [username]);
 
   const copyToClipboard = () => {
-    const publicUrl = getPublicUrl();
     if (publicUrl) {
       navigator.clipboard.writeText(publicUrl);
       toast({ title: 'Copied to clipboard!' });
     }
   };
-  
+
+  if (!username) {
+    return null;
+  }
+
   return (
     <Card>
       <CardHeader>

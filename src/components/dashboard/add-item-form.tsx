@@ -119,16 +119,17 @@ export default function AddItemForm({ userId }: { userId: string }) {
       <p className="text-sm text-muted-foreground">
         Paste a Shopee or Lazada affiliate link to automatically extract product details.
       </p>
-      <div className="flex gap-2">
+      <div className="flex flex-col sm:flex-row gap-2">
         <Input
           id="url"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="https://shopee.com.my/your-affiliate-link..."
           disabled={isLoading || !!fetchedDetails}
+          className='flex-1'
         />
         {!fetchedDetails && (
-          <Button onClick={handleFetchDetails} disabled={isLoading || !url} className='w-32'>
+          <Button onClick={handleFetchDetails} disabled={isLoading || !url} className='w-full sm:w-32'>
             {isLoading ? <Loader2 className="animate-spin" /> : 'Preview item'}
           </Button>
         )}

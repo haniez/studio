@@ -63,11 +63,11 @@ function ItemCard({ item }: { item: Item }) {
 
 function ProfileHeaderSkeleton() {
   return (
-    <div className="flex items-center gap-4">
-      <Skeleton className="h-20 w-20 rounded-full" />
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-40" />
-        <Skeleton className="h-5 w-24" />
+    <div className="flex flex-col sm:flex-row items-center gap-4">
+      <Skeleton className="h-24 w-24 rounded-full" />
+      <div className="space-y-2 text-center sm:text-left">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-6 w-32" />
       </div>
     </div>
   );
@@ -75,8 +75,8 @@ function ProfileHeaderSkeleton() {
 
 function ItemsGridSkeleton() {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-      {Array.from({ length: 4 }).map((_, i) => (
+    <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+      {Array.from({ length: 8 }).map((_, i) => (
         <Card key={i}>
           <CardContent className="p-0">
             <Skeleton className="aspect-square w-full" />
@@ -171,7 +171,8 @@ export default function UserPublicPage() {
 
     return activeItems.filter(item => 
       String(item.itemNumber).includes(searchTerm) || 
-      item.title.toLowerCase().includes(searchTerm)
+      item.title.toLowerCase().includes(searchTerm) ||
+      item.platform.toLowerCase().includes(searchTerm)
     );
   }, [activeItems, search]);
 
@@ -184,12 +185,12 @@ export default function UserPublicPage() {
         {isLoadingProfile ? (
           <ProfileHeaderSkeleton />
         ) : userProfile ? (
-          <header className="flex flex-col sm:flex-row items-center gap-4">
-            <Avatar className="h-20 w-20">
+          <header className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+            <Avatar className="h-24 w-24">
               <AvatarImage src={userProfile.avatarUrl} alt={userProfile.displayName} />
               <AvatarFallback>{userInitial}</AvatarFallback>
             </Avatar>
-            <div>
+            <div className="space-y-1">
               <h1 className="text-3xl font-bold">{userProfile.displayName}</h1>
               <p className="text-muted-foreground">@{userProfile.username}</p>
             </div>
@@ -206,21 +207,21 @@ export default function UserPublicPage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
                 type="search"
-                placeholder="Search by item number or name..."
+                placeholder="Search by item #, product name, or platform..."
                 className="w-full pl-10 text-lg py-6"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
             
-            {isLoadingItems && !allItems && <ItemsGridSkeleton />}
+            {(isLoadingItems && !allItems) && <ItemsGridSkeleton />}
             
             {searchResults ? (
               // Display search results
               <div className="space-y-4">
                   <h2 className="text-xl font-bold">Search Results</h2>
                   {searchResults.length > 0 ? (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                      <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                           {searchResults.map(item => <ItemCard key={item.id} item={item} />)}
                       </div>
                   ) : (

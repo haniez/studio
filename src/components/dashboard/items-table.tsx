@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from "react";
-import { collection, doc, updateDoc, query, orderBy } from 'firebase/firestore';
+import { collection, doc, updateDoc, query } from 'firebase/firestore';
 import { db } from "@/firebase/client";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { useToast } from '@/hooks/use-toast';
@@ -51,9 +51,7 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
     <div className={cn("flex flex-col md:flex-row items-start md:items-center gap-4 p-4 border-b", !item.isActive && 'opacity-60 bg-muted/50')}>
       {/* Left Side */}
       <div className="flex-1 space-y-1 min-w-0">
-        <div className="flex items-baseline gap-4">
-          <p className="font-bold text-2xl text-foreground">#{item.itemNumber}</p>
-        </div>
+        <p className="font-bold text-2xl text-foreground">#{item.itemNumber}</p>
         <p className="text-base font-medium text-foreground truncate">{item.title}</p>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>{item.platform}</span>
@@ -63,7 +61,7 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
       </div>
 
       {/* Right Side */}
-      <div className="flex items-center gap-4 self-stretch md:self-center w-full md:w-auto">
+      <div className="flex items-center gap-4 self-start md:self-center w-full md:w-auto justify-between">
         <div className="flex items-center space-x-2">
             <Switch 
                 id={`featured-${item.id}`} 
@@ -71,7 +69,7 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
                 onCheckedChange={(checked) => onFeatureChange(item, checked)}
                 disabled={!item.isActive || (planLimitReached && !item.isFeatured)}
             />
-            <Label htmlFor={`featured-${item.id}`} className={cn(!item.isActive && "text-muted-foreground", (planLimitReached && !item.isFeatured) && "text-muted-foreground")}>
+            <Label htmlFor={`featured-${item.id}`} className={cn("whitespace-nowrap", !item.isActive && "text-muted-foreground", (planLimitReached && !item.isFeatured) && "text-muted-foreground")}>
                 Featured
             </Label>
         </div>
@@ -171,7 +169,7 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
   const planLimitReached = (items?.filter(i => i.isFeatured && i.isActive).length || 0) >= planLimit;
 
   if (isLoading) {
-    return <p>Loading items...</p>;
+    return <div className="text-center p-8">Loading items...</div>;
   }
 
   if (!items || items.length === 0) {

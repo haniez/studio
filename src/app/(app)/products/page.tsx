@@ -58,7 +58,11 @@ export default function ProductsPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-        <ItemsTable userId={user.uid} searchTerm={debouncedSearchTerm} />
+          <Card>
+            <CardContent className="p-0">
+                <ItemsTable userId={user.uid} searchTerm={debouncedSearchTerm} />
+            </CardContent>
+          </Card>
       </div>
     </div>
   );

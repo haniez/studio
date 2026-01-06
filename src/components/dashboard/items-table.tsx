@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo } from "react";
-import { collection, doc, updateDoc, query } from 'firebase/firestore';
+import { useMemo, useState } from "react";
+import { collection, doc, updateDoc, query, deleteDoc } from 'firebase/firestore';
 import { db } from "@/firebase/client";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { useToast } from '@/hooks/use-toast';
@@ -11,10 +11,39 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Copy, Link as LinkIcon, Archive, ArchiveRestore } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { MoreHorizontal, Edit, Archive, ArchiveRestore, Trash2 } from "lucide-react";
 import { Label } from "../ui/label";
 import { Card, CardContent } from "../ui/card";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
+
+function DeleteConfirmationDialog({ onConfirm }: { onConfirm: () => void }) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <div className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 text-destructive">
+          <Trash2 className="mr-2 h-4 w-4" />
+          <span>Delete</span>
+        </div>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This action cannot be undone. This will permanently delete your item.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm} className="bg-destructive hover:bg-destructive/90">
+            Yes, delete it
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 
 function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: Item, userId: string, onFeatureChange: (item: Item, featured: boolean) => void, planLimitReached: boolean }) {
   const { toast } = useToast();
@@ -23,89 +52,84 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
     const itemRef = doc(db, 'users', userId, 'products', item.id);
     const updateData: { isActive: boolean; isFeatured?: boolean } = { isActive: newStatus };
     if (!newStatus) {
-      updateData.isFeatured = false;
+      updateData.isFeatured = false; // Un-feature when archiving
     }
     await updateDoc(itemRef, updateData);
   };
   
-  const copyToClipboard = (text: string, successMessage: string) => {
-    navigator.clipboard.writeText(text);
-    toast({ title: successMessage });
+  const handleDelete = async () => {
+    const itemRef = doc(db, 'users', userId, 'products', item.id);
+    await deleteDoc(itemRef);
+    toast({
+      title: "Item Deleted",
+      description: `Item #${item.itemNumber} has been permanently deleted.`
+    });
   };
 
-  const getPublicItemUrl = (itemNumber: number) => {
-     if (typeof window === 'undefined') return '';
-     // This is a simplified example. In a real app, you'd get the user's actual username.
-     const username = 'your-username';
-     return `${window.location.origin}/${username}?search=${itemNumber}`;
-  }
-
   const getStatus = () => {
-    if (item.isFeatured && item.isActive) return { text: 'Featured', variant: 'default' as const };
     if (item.isActive) return { text: 'Active', variant: 'success' as const };
-    return { text: 'Archived', variant: 'outline' as const };
+    return { text: 'Archived', variant: 'secondary' as const };
   }
 
   const status = getStatus();
 
   return (
-    <Card className={cn("overflow-hidden", !item.isActive && 'opacity-60 bg-muted/50')}>
-      <CardContent className="p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-        {/* Left Side */}
-        <div className="flex-1 space-y-1 min-w-0">
-          <p className="font-bold text-2xl text-foreground">#{item.itemNumber}</p>
-          <p className="text-base font-medium text-foreground truncate">{item.title}</p>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span>{item.platform}</span>
-            <span>·</span>
-            <Badge variant={status.variant} className="py-0.5 px-1.5 text-xs font-medium">{status.text}</Badge>
-          </div>
+    <Card className={cn("overflow-hidden w-full", !item.isActive && 'opacity-60 bg-muted/50')}>
+      <CardContent className="p-4 space-y-3">
+        {/* Row 1: Product Identity */}
+        <div className="flex items-start gap-3">
+          <Badge variant="secondary" className="text-sm">#{item.itemNumber}</Badge>
+          <p className="font-medium text-foreground line-clamp-2 leading-snug">{item.title}</p>
         </div>
 
-        {/* Right Side */}
-        <div className="flex items-center gap-4 self-stretch sm:self-center w-full sm:w-auto justify-between border-t sm:border-t-0 pt-4 sm:pt-0">
-          <div className="flex items-center space-x-2">
+        {/* Row 2: Metadata */}
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span>{item.platform}</span>
+          <span>•</span>
+          <Badge variant={status.variant} className="py-0.5 px-1.5 text-xs font-medium">{status.text}</Badge>
+        </div>
+
+        {/* Row 3: Visibility & Actions */}
+        <div className="flex items-center justify-between border-t pt-3 mt-2">
+           <div className="flex items-center space-x-2">
               <Switch 
                   id={`featured-${item.id}`} 
                   checked={item.isFeatured}
                   onCheckedChange={(checked) => onFeatureChange(item, checked)}
                   disabled={!item.isActive || (planLimitReached && !item.isFeatured)}
               />
-              <Label htmlFor={`featured-${item.id}`} className={cn("whitespace-nowrap", !item.isActive && "text-muted-foreground", (planLimitReached && !item.isFeatured) && "text-muted-foreground")}>
-                  Featured
+              <Label htmlFor={`featured-${item.id}`} className={cn("text-sm whitespace-nowrap", !item.isActive && "text-muted-foreground", (planLimitReached && !item.isFeatured) && "text-muted-foreground")}>
+                  Show on public page
               </Label>
           </div>
+          
           <DropdownMenu>
               <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-8 w-8 p-0">
                   <span className="sr-only">Open menu</span>
-                  <MoreHorizontal className="h-4 w-4" />
+                  <MoreHorizontal className="h-5 w-5" />
               </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => copyToClipboard(String(item.itemNumber), "Item number copied!")}>
-                      <Copy className="mr-2 h-4 w-4" />
-                      Copy item number
+                  <DropdownMenuItem disabled>
+                      <Edit className="mr-2 h-4 w-4" />
+                      <span>Edit</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => copyToClipboard(getPublicItemUrl(item.itemNumber), "Public link copied!")}>
-                      <LinkIcon className="mr-2 h-4 w-4" />
-                      Copy public link
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => copyToClipboard(item.finalUrl, "Affiliate link copied!")}>
-                      <Copy className="mr-2 h-4 w-4" />
-                      Copy affiliate link
-                  </DropdownMenuItem>
-                  {item.isActive ? (
-                      <DropdownMenuItem onClick={() => handleStatusChange(false)}>
+                  <DropdownMenuItem onClick={() => handleStatusChange(!item.isActive)}>
+                      {item.isActive ? (
+                        <>
                           <Archive className="mr-2 h-4 w-4" />
-                          Archive
-                      </DropdownMenuItem>
-                  ) : (
-                      <DropdownMenuItem onClick={() => handleStatusChange(true)}>
+                          <span>Archive</span>
+                        </>
+                      ) : (
+                        <>
                           <ArchiveRestore className="mr-2 h-4 w-4" />
-                          Unarchive
-                      </DropdownMenuItem>
-                  )}
+                          <span>Unarchive</span>
+                        </>
+                      )}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DeleteConfirmationDialog onConfirm={handleDelete} />
               </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -123,6 +147,7 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
   
   const { data: items, isLoading } = useCollection<Item>(itemsQuery);
   const { toast } = useToast();
+  // This should be dynamic based on the user's actual plan from their profile
   const userPlan = 'pro'; 
   const planLimit = userPlan === 'pro' ? 3 : 1;
 
@@ -133,7 +158,7 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
       toast({
         variant: "destructive",
         title: `${userPlan === 'pro' ? 'Pro' : 'Free'} plan limit reached`,
-        description: `You can only feature ${planLimit} item(s).`,
+        description: `You can only feature up to ${planLimit} item(s).`,
       });
       return;
     }
@@ -156,16 +181,12 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
     });
 
     return filtered.sort((a, b) => {
-        // 1. Featured items first
-        if (a.isFeatured && !b.isFeatured) return -1;
-        if (!a.isFeatured && b.isFeatured) return 1;
-
-        // 2. Active items before archived
+        // Active items before archived
         if (a.isActive && !b.isActive) return -1;
         if (!a.isActive && b.isActive) return 1;
-
-        // 3. Sort by item number
-        return a.itemNumber - b.itemNumber;
+        
+        // Sort by item number descending (most recent first)
+        return b.itemNumber - a.itemNumber;
     });
   }, [items, searchTerm]);
 
@@ -177,19 +198,23 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
 
   if (!items || items.length === 0) {
     return (
-      <div className="text-center text-muted-foreground p-8 rounded-md min-h-48 flex flex-col justify-center items-center">
-        <p className="font-medium">No items yet.</p>
-        <p className="text-sm">Paste a Shopee or Lazada link to add your first product.</p>
-      </div>
+      <Card>
+        <CardContent className="text-center text-muted-foreground p-8 rounded-md min-h-48 flex flex-col justify-center items-center">
+            <p className="font-medium">No items yet.</p>
+            <p className="text-sm">Paste a Shopee or Lazada link to add your first product.</p>
+        </CardContent>
+      </Card>
     );
   }
 
   if (searchTerm && sortedAndFilteredItems.length === 0) {
      return (
-      <div className="text-center text-muted-foreground p-8 rounded-md min-h-48 flex flex-col justify-center items-center">
-        <p className="font-medium">No items found.</p>
-        <p className="text-sm">Your search for "{searchTerm}" did not match any items.</p>
-      </div>
+       <Card>
+        <CardContent className="text-center text-muted-foreground p-8 rounded-md min-h-48 flex flex-col justify-center items-center">
+            <p className="font-medium">No items found.</p>
+            <p className="text-sm">Your search for "{searchTerm}" did not match any items.</p>
+        </CardContent>
+       </Card>
     );
   }
 

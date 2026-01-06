@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Star, Trash2, Archive, ArchiveRestore, MoreVertical } from "lucide-react";
+import { Star, Trash2, Archive, ArchiveRestore, MoreVertical, Copy } from "lucide-react";
 import { Label } from "../ui/label";
 import { Card, CardContent } from "../ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
@@ -46,8 +46,6 @@ function DeleteConfirmationDialog({ onConfirm, children }: { onConfirm: () => vo
 
 function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: Item, userId: string, onFeatureChange: (item: Item, featured: boolean) => void, planLimitReached: boolean }) {
   const { toast } = useToast();
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-
 
   const handleStatusChange = async (newStatus: boolean) => {
     const itemRef = doc(db, 'users', userId, 'products', item.id);
@@ -64,6 +62,14 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
     toast({
       title: "Item Deleted",
       description: `Item #${item.itemNumber} has been permanently deleted.`
+    });
+  };
+
+  const handleCopyItemNumber = () => {
+    navigator.clipboard.writeText(String(item.itemNumber));
+    toast({
+      title: "Copied!",
+      description: `Item #${item.itemNumber} copied to clipboard.`
     });
   };
 
@@ -107,6 +113,10 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                         <DropdownMenuItem onClick={handleCopyItemNumber}>
+                            <Copy className="mr-2 h-4 w-4" />
+                            <span>Copy item number</span>
+                        </DropdownMenuItem>
                          <DropdownMenuItem onClick={() => handleStatusChange(!item.isActive)}>
                             {item.isActive ? (
                                 <>

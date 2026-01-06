@@ -26,7 +26,7 @@ export default function UserPublicPage() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [userExists, setUserExists] = useState<boolean | null>(null);
 
   useEffect(() => {
     const fetchUserAndItems = async () => {
@@ -36,14 +36,17 @@ export default function UserPublicPage() {
       }
 
       setLoading(true);
-      setError(false);
+      setUserExists(null);
+
       try {
         const usernameRef = doc(firestore, 'usernames', username.toLowerCase());
         const usernameSnap = await getDoc(usernameRef);
 
         if (!usernameSnap.exists()) {
           setUser(null);
+          setUserExists(false);
         } else {
+          setUserExists(true);
           const { uid } = usernameSnap.data() as { uid: string };
           const userRef = doc(firestore, 'users', uid);
           const userSnap = await getDoc(userRef);
@@ -61,11 +64,12 @@ export default function UserPublicPage() {
             setItems(itemsData);
           } else {
              setUser(null);
+             setUserExists(false);
           }
         }
       } catch (e) {
         console.error('Error fetching user data:', e);
-        setError(true);
+        setUserExists(false);
       } finally {
         setLoading(false);
       }
@@ -74,7 +78,7 @@ export default function UserPublicPage() {
     fetchUserAndItems();
   }, [firestore, username]);
 
-  if (loading) {
+  if (loading || userExists === null) {
     return (
       <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8 bg-muted/40">
         <main className="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center pt-12 md:pt-16">
@@ -98,7 +102,7 @@ export default function UserPublicPage() {
     );
   }
 
-  if (error || !user) {
+  if (!userExists || !user) {
     notFound();
   }
 

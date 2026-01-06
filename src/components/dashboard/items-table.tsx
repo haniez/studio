@@ -14,20 +14,20 @@ import { MoreHorizontal, Star, Archive, ArchiveRestore } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { Item } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useCollection, useFirestore } from '@/firebase';
 import { collection, doc, updateDoc, query, orderBy } from 'firebase/firestore';
 import { cn } from "@/lib/utils";
 import { useMemo } from "react";
+import { useCollection } from "@/firebase/firestore/use-collection";
+import { db } from "@/firebase/client";
 
 export default function ItemsTable({ userId }: { userId: string }) {
-  const firestore = useFirestore();
   const itemsQuery = useMemo(() => {
-    if (!firestore || !userId) return null;
+    if (!userId) return null;
     return query(
-      collection(firestore, 'users', userId, 'products'),
+      collection(db, 'users', userId, 'products'),
       orderBy('itemNumber', 'asc')
     )
-  }, [firestore, userId]
+  }, [userId]
   );
   const { data: items, isLoading } = useCollection<Item>(itemsQuery);
   const { toast } = useToast();
@@ -35,7 +35,6 @@ export default function ItemsTable({ userId }: { userId: string }) {
   const userPlan = 'pro'; 
 
   const handleFeatureChange = async (item: Item) => {
-    if (!firestore) return;
     const featuredCount = items?.filter(i => i.isFeatured).length || 0;
     const planLimit = userPlan === 'pro' ? 3 : 1;
     const newFeatured = !item.isFeatured;
@@ -49,13 +48,12 @@ export default function ItemsTable({ userId }: { userId: string }) {
       return;
     }
     
-    const itemRef = doc(firestore, 'users', userId, 'products', item.id);
+    const itemRef = doc(db, 'users', userId, 'products', item.id);
     await updateDoc(itemRef, { isFeatured: newFeatured });
   };
 
   const handleArchiveChange = async (item: Item) => {
-    if (!firestore) return;
-    const itemRef = doc(firestore, 'users', userId, 'products', item.id);
+    const itemRef = doc(db, 'users', userId, 'products', item.id);
     const newStatus = !item.isActive;
     // If we are archiving an item, it can't be featured
     const updateData: { isActive: boolean; isFeatured?: boolean } = { isActive: newStatus };

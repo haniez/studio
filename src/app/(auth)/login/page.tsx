@@ -13,13 +13,12 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Logo } from "@/components/logo"
-import { useAuth } from "@/firebase";
 import { initiateEmailSignIn } from "@/firebase/non-blocking-login";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { useState, useEffect } from "react";
+import { auth } from "@/firebase/client";
 
 export default function LoginPage() {
-  const auth = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,7 +41,7 @@ export default function LoginPage() {
       }
     });
     return () => unsubscribe();
-  }, [auth, router]);
+  }, [router]);
 
   return (
     <div className="flex items-center justify-center min-h-screen">

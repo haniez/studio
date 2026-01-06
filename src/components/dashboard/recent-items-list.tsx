@@ -10,24 +10,24 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import type { Item } from '@/lib/types';
-import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Button } from "../ui/button";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Skeleton } from "../ui/skeleton";
 import { useMemo } from "react";
+import { useCollection } from "@/firebase/firestore/use-collection";
+import { db } from "@/firebase/client";
 
 export default function RecentItemsList({ userId }: { userId: string }) {
-  const firestore = useFirestore();
   const itemsRef = useMemo(() => {
-    if (!firestore || !userId) return null;
+    if (!userId) return null;
     return query(
-      collection(firestore, 'users', userId, 'products'),
+      collection(db, 'users', userId, 'products'),
       orderBy('itemNumber', 'desc'),
       limit(3)
     )
-  }, [firestore, userId]);
+  }, [userId]);
   const { data: items, isLoading } = useCollection<Item>(itemsRef);
 
   if (isLoading) {

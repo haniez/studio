@@ -8,10 +8,9 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import ItemsTable from '@/components/dashboard/items-table';
-import { useUser } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import AddItemForm from '@/components/dashboard/add-item-form';
-import { Separator } from '@/components/ui/separator';
+import { useUser } from '@/firebase/auth/use-user';
 
 export default function ProductsPage() {
   const { user, isUserLoading } = useUser();

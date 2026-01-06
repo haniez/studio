@@ -1,10 +1,9 @@
 'use client';
-import { useMemo } from 'react';
-import { User } from 'firebase/auth';
-import { useAuth, useFirestore } from '@/firebase';
+import { useEffect, useMemo, useState } from 'react';
+import { User, onAuthStateChanged } from 'firebase/auth';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { doc } from 'firebase/firestore';
-
+import { auth, db } from '@/firebase/client';
 
 /**
  * A hook that provides the currently authenticated user's profile data.
@@ -15,13 +14,20 @@ import { doc } from 'firebase/firestore';
  * @returns An object with the user, userProfile, loading state, and error state.
  */
 export function useUser() {
-  const auth = useAuth();
-  const firestore = useFirestore(); 
-  const user = auth.currentUser;
+  const [user, setUser] = useState<User | null>(null);
+  const [isAuthLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUser(user);
+      setAuthLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
 
   const userDocRef = useMemo(
-    () => (firestore && user ? doc(firestore, `users/${user.uid}`) : null),
-    [firestore, user]
+    () => (user ? doc(db, `users/${user.uid}`) : null),
+    [user]
   );
   
   const {
@@ -30,12 +36,12 @@ export function useUser() {
     error: profileError,
   } = useDoc(userDocRef);
 
-  const isUserLoading = auth.loading || isProfileLoading || !firestore;
+  const isUserLoading = isAuthLoading || (!!user && isProfileLoading);
 
   return {
     user,
     userProfile,
     isUserLoading,
-    authError: profileError, // Pass through the error from useDoc
+    authError: profileError,
   };
 }

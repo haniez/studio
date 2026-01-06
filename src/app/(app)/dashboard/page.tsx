@@ -7,13 +7,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Copy, Eye } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import RecentItemsList from '@/components/dashboard/recent-items-list';
+import { useUser } from '@/firebase/auth/use-user';
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();

@@ -13,28 +13,23 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Logo } from "@/components/logo"
-import { useAuth } from "@/firebase";
 import { initiateEmailSignUp } from "@/firebase/non-blocking-login";
 import { GoogleAuthProvider, signInWithPopup, updateProfile, User } from "firebase/auth";
 import { useState, useEffect } from "react";
-import { doc, setDoc, writeBatch } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { doc, writeBatch } from "firebase/firestore";
+import { auth, db } from '@/firebase/client';
 
 export default function SignupPage() {
-  const auth = useAuth();
-  const firestore = useFirestore();
   const router = useRouter();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
   const createUserData = async (user: User, uname: string, isGoogleSignIn: boolean = false) => {
-    if (!firestore) return;
-
-    const batch = writeBatch(firestore);
+    const batch = writeBatch(db);
 
     // 1. User profile document
-    const userRef = doc(firestore, "users", user.uid);
+    const userRef = doc(db, "users", user.uid);
     const displayName = isGoogleSignIn ? user.displayName : uname;
     const userProfileData = {
       id: user.uid,
@@ -47,7 +42,7 @@ export default function SignupPage() {
     batch.set(userRef, userProfileData, { merge: true });
 
     // 2. Username lookup document
-    const usernameRef = doc(firestore, "usernames", uname.toLowerCase());
+    const usernameRef = doc(db, "usernames", uname.toLowerCase());
     batch.set(usernameRef, { uid: user.uid });
 
     // Commit the batch
@@ -92,7 +87,7 @@ export default function SignupPage() {
       }
     });
     return () => unsubscribe();
-  }, [auth, router]);
+  }, [router]);
 
   return (
     <div className="flex items-center justify-center min-h-screen">

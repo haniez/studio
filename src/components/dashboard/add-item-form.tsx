@@ -7,20 +7,19 @@ import { Input } from "@/components/ui/input";
 import { Loader2, ShoppingCart } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore } from '@/firebase';
 import { collection, getDocs } from 'firebase/firestore';
 import { extractProductDetails } from '@/ai/flows/extract-product-details';
 import imageData from '@/lib/placeholder-images.json';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '../ui/card';
 import { Skeleton } from '../ui/skeleton';
+import { db } from '@/firebase/client';
 
 export default function AddItemForm({ userId }: { userId: string }) {
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [fetchedDetails, setFetchedDetails] = useState<Partial<AddItemFormFetchedDetails> | null>(null);
   const { toast } = useToast();
-  const firestore = useFirestore();
 
   const handleFetchDetails = async () => {
     if (!url) {
@@ -72,9 +71,9 @@ export default function AddItemForm({ userId }: { userId: string }) {
   };
 
   const handleConfirm = async () => {
-    if (!firestore || !fetchedDetails || !userId || !fetchedDetails.productTitle) return;
+    if (!fetchedDetails || !userId || !fetchedDetails.productTitle) return;
     
-    const itemsRef = collection(firestore, 'users', userId, 'products');
+    const itemsRef = collection(db, 'users', userId, 'products');
 
     // To get the next item number, we need to find the highest existing number.
     const itemsSnapshot = await getDocs(itemsRef);

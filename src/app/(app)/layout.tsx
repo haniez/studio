@@ -15,7 +15,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useAuth, useUser } from '@/firebase';
 import { Logo } from '@/components/logo';
 import {
   LayoutDashboard,
@@ -31,11 +30,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import HydrationSafe from '@/components/hydration-safe';
+import { useUser } from '@/firebase/auth/use-user';
+import { auth } from '@/firebase/client';
 
 
 function UserNav() {
   const { user, isUserLoading } = useUser();
-  const auth = useAuth();
   const router = useRouter();
 
   const handleLogout = () => {

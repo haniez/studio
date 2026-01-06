@@ -15,6 +15,7 @@ import { Copy, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
+import { firebaseConfig } from '@/firebase/config';
 
 function BioLinkCard({ username }: { username: string }) {
   const { toast } = useToast();
@@ -27,15 +28,9 @@ function BioLinkCard({ username }: { username: string }) {
       const fullUrl = `${origin}/${username}`;
       setPublicUrl(fullUrl);
       
-      try {
-        const urlObject = new URL(fullUrl);
-        // This creates a clean display URL like "domain.com/username"
-        setDisplayUrl(`${urlObject.hostname}/${username}`);
-      } catch (e) {
-        // Fallback for environments where URL constructor might fail or for unusual origins
-        setDisplayUrl(`${origin.replace(/^(https?:\/\/)/, '')}/${username}`);
-      }
-
+      // For display purposes only, create a clean URL like "project-id.com/username"
+      const displayDomain = `${firebaseConfig.projectId}.com`;
+      setDisplayUrl(`${displayDomain}/${username}`);
     }
   }, [username]);
 
@@ -60,15 +55,17 @@ function BioLinkCard({ username }: { username: string }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center justify-between rounded-md border bg-muted px-4 py-2 gap-x-4 gap-y-2">
-          <p className="text-sm font-medium text-muted-foreground truncate min-w-0">
-            {displayUrl}
-          </p>
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-muted-foreground truncate">
+              {displayUrl}
+            </p>
+          </div>
           <div className="flex items-center gap-2 shrink-0">
             <Button variant="ghost" size="icon" onClick={copyToClipboard}>
               <Copy className="h-4 w-4" />
             </Button>
             <Button variant="ghost" size="icon" asChild>
-              <Link href={`/${username}`} target="_blank">
+              <Link href={publicUrl} target="_blank">
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </Button>

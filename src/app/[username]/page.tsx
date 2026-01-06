@@ -5,7 +5,6 @@ import FeaturedItems from '@/components/public/featured-items';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { initializeFirebase } from '@/firebase/server';
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/types';
 import type { Item } from '@/lib/types';
 
@@ -15,13 +14,10 @@ type Props = {
 
 async function getUserAndItems(username: string) {
   const { firestore } = initializeFirebase();
-  if (!firestore) {
-    return { user: null, items: [] };
-  }
 
-  const usersRef = collection(firestore, 'users');
-  const q = query(usersRef, where('username', '==', username), limit(1));
-  const querySnapshot = await getDocs(q);
+  const usersRef = firestore.collection('users');
+  const q = usersRef.where('username', '==', username).limit(1);
+  const querySnapshot = await q.get();
 
   if (querySnapshot.empty) {
     return { user: null, items: [] };
@@ -30,8 +26,8 @@ async function getUserAndItems(username: string) {
   const userDoc = querySnapshot.docs[0];
   const user = userDoc.data() as UserProfile;
 
-  const itemsRef = collection(firestore, `users/${userDoc.id}/products`);
-  const itemsSnapshot = await getDocs(itemsRef);
+  const itemsRef = firestore.collection(`users/${userDoc.id}/products`);
+  const itemsSnapshot = await itemsRef.get();
   const items = itemsSnapshot.docs.map(doc => doc.data() as Item);
 
   return { user, items };

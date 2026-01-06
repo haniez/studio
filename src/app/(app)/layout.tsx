@@ -30,7 +30,7 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import HydrationSafe from '@/components/hydration-safe';
 import { useUser } from '@/firebase/auth/use-user';
-import { auth, db } from '@/firebase/client';
+import { useAuth, useFirestore } from '@/firebase';
 import { useEffect } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
@@ -38,6 +38,8 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 function UserNav() {
   const { user, userProfile, isUserLoading } = useUser();
   const router = useRouter();
+  const auth = useAuth();
+  const db = useFirestore();
 
   const handleLogout = () => {
     auth.signOut().then(() => {
@@ -66,7 +68,7 @@ function UserNav() {
     
     ensureUsernameDocExists();
 
-  }, [user, userProfile]);
+  }, [user, userProfile, db]);
 
   if (isUserLoading) {
     return <Skeleton className="h-10 w-10 rounded-full" />;

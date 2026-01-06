@@ -133,28 +133,40 @@ export default function UserPublicPage() {
 
   const itemsQuery = useMemo(() => {
     if (!userProfile) return null;
-    const baseQuery = query(
+    // Simplified query: only get active items, sorted by number.
+    // Filtering for featured items will happen on the client-side.
+    return query(
       collection(db, `users/${userProfile.id}/products`),
       where('isActive', '==', true),
       orderBy('itemNumber', 'asc')
     );
-    return baseQuery;
   }, [userProfile]);
 
   const { data: allItems, isLoading: isLoadingItems } = useCollection<Item>(itemsQuery);
 
-  const featuredItems = useMemo(() => allItems?.filter(item => item.isFeatured) || [], [allItems]);
-  
-  const filteredItems = useMemo(() => {
+  const featuredItems = useMemo(() => {
     if (!allItems) return [];
-    if (!search) return allItems.filter(item => !item.isFeatured);
+    return allItems.filter(item => item.isFeatured);
+  }, [allItems]);
+
+  const regularItems = useMemo(() => {
+    if (!allItems) return [];
+    return allItems.filter(item => !item.isFeatured);
+  }, [allItems]);
+
+  const searchResults = useMemo(() => {
+    if (!search) return null; // If no search, we don't show search results.
+    if (!allItems) return [];
     
-    const searchTerm = search.replace('#', '').trim();
+    const searchTerm = search.replace('#', '').trim().toLowerCase();
+    if (!searchTerm) return [];
+
     return allItems.filter(item => 
       String(item.itemNumber).includes(searchTerm) || 
-      item.title.toLowerCase().includes(searchTerm.toLowerCase())
+      item.title.toLowerCase().includes(searchTerm)
     );
   }, [allItems, search]);
+
 
   const userInitial = userProfile?.displayName?.charAt(0).toUpperCase() || '?';
 
@@ -195,29 +207,48 @@ export default function UserPublicPage() {
             
             {isLoadingItems && !allItems && <ItemsGridSkeleton />}
             
-            {/* Featured Items */}
-            {featuredItems.length > 0 && !search && (
+            {searchResults ? (
+              // Display search results
               <div className="space-y-4">
-                <h2 className="text-xl font-bold flex items-center gap-2"><Star className="text-yellow-500" /> Featured Items</h2>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {featuredItems.map(item => <ItemCard key={item.id} item={item} />)}
-                </div>
+                  <h2 className="text-xl font-bold">Search Results</h2>
+                  {searchResults.length > 0 ? (
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                          {searchResults.map(item => <ItemCard key={item.id} item={item} />)}
+                      </div>
+                  ) : (
+                      <div className="text-center py-12">
+                          <p className="text-muted-foreground">No items found for your search.</p>
+                      </div>
+                  )}
               </div>
-            )}
-
-            {/* All/Filtered Items */}
-            <div className="space-y-4">
-                {search && <h2 className="text-xl font-bold">Search Results</h2>}
-                {filteredItems.length > 0 ? (
+            ) : (
+              // Display featured and regular items when not searching
+              <>
+                {featuredItems.length > 0 && (
+                  <div className="space-y-4">
+                    <h2 className="text-xl font-bold flex items-center gap-2"><Star className="text-yellow-500" /> Featured Items</h2>
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {filteredItems.map(item => <ItemCard key={item.id} item={item} />)}
+                      {featuredItems.map(item => <ItemCard key={item.id} item={item} />)}
                     </div>
-                ) : allItems && !isLoadingItems && (
-                    <div className="text-center py-12">
-                        <p className="text-muted-foreground">{search ? "No items found for your search." : "This seller hasn't added any items yet."}</p>
-                    </div>
+                  </div>
                 )}
-            </div>
+
+                {regularItems.length > 0 && (
+                   <div className="space-y-4">
+                    <h2 className="text-xl font-bold">All Items</h2>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                      {regularItems.map(item => <ItemCard key={item.id} item={item} />)}
+                    </div>
+                  </div>
+                )}
+
+                {!isLoadingItems && allItems?.length === 0 && (
+                   <div className="text-center py-12">
+                      <p className="text-muted-foreground">This seller hasn't added any items yet.</p>
+                  </div>
+                )}
+              </>
+            )}
           </>
         )}
       </div>

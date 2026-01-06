@@ -151,7 +151,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
       {fetchedDetails && (
         <div className="space-y-4">
           <Card>
-            <CardContent className="p-4 flex items-center gap-4 overflow-hidden">
+            <CardContent className="p-4 grid grid-cols-[auto_1fr] items-center gap-4">
               {fetchedDetails.imageUrl && (
                 <Image
                     src={fetchedDetails.imageUrl}
@@ -161,7 +161,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
                     className="rounded-md border bg-muted"
                 />
               )}
-              <div className="flex-1 min-w-0">
+              <div className="min-w-0">
                 <p className="font-medium truncate">{fetchedDetails.productTitle}</p>
                 <p className="text-sm text-muted-foreground flex items-center gap-2">
                   <ShoppingCart className="h-4 w-4" /> 

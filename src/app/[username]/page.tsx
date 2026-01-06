@@ -1,11 +1,12 @@
 
 import { notFound } from 'next/navigation';
-import { adminDb } from '@/firebase/server';
+import { getAdminDb } from '@/firebase/server';
 import type { UserProfile } from '@/lib/types';
 import PublicPageClient from '@/components/public/public-page-client';
 import { Item } from '@/lib/types';
 
 async function getUserData(username: string): Promise<{ user: UserProfile, items: Item[] } | null> {
+    const adminDb = getAdminDb();
     
     if (!adminDb) {
       console.error("[Server] Firebase Admin is not initialized. Cannot fetch user data. Check server logs for credential errors.");

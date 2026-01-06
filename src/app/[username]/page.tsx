@@ -6,10 +6,9 @@ import PublicPageClient from '@/components/public/public-page-client';
 import { Item } from '@/lib/types';
 
 async function getUserData(username: string): Promise<{ user: UserProfile, items: Item[] } | null> {
-    console.log(`[Server] Getting user data for: ${username}`);
     
     if (!adminDb) {
-      console.error("[Server] Firebase Admin is not initialized. Cannot fetch user data. Check .env file.");
+      console.error("[Server] Firebase Admin is not initialized. Cannot fetch user data. Check server logs for credential errors.");
       return null;
     }
 
@@ -20,7 +19,6 @@ async function getUserData(username: string): Promise<{ user: UserProfile, items
         console.log(`[Server] Username document not found for: ${username.toLowerCase()}`);
         return null;
     }
-    console.log(`[Server] Found username doc for: ${username.toLowerCase()}`);
 
     const { uid } = usernameSnap.data() as { uid: string };
     const userRef = adminDb.collection('users').doc(uid);
@@ -30,7 +28,6 @@ async function getUserData(username: string): Promise<{ user: UserProfile, items
         console.log(`[Server] User profile document not found for UID: ${uid}`);
         return null;
     }
-    console.log(`[Server] Found user profile doc for UID: ${uid}`);
     
     const user = { id: userSnap.id, ...userSnap.data() } as UserProfile;
 
@@ -44,7 +41,7 @@ async function getUserData(username: string): Promise<{ user: UserProfile, items
             id: doc.id,
             sellerId: data.sellerId,
             itemNumber: data.itemNumber,
-            title: data.productTitle, // Corrected field name from previous versions
+            title: data.productTitle,
             finalUrl: data.finalUrl,
             platform: data.platform,
             isActive: data.isActive,
@@ -57,13 +54,11 @@ async function getUserData(username: string): Promise<{ user: UserProfile, items
         } as Item;
     });
 
-    console.log(`[Server] Found ${items.length} active items for user ${username}`);
     return { user, items };
 }
 
 // This is a Server Component that fetches data
 export default async function UserPublicPage({ params }: { params: { username: string } }) {
-  console.log(`[Server] Rendering public page for username: ${params.username}`);
   const data = await getUserData(params.username);
 
   if (!data) {

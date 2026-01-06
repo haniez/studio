@@ -30,6 +30,8 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import HydrationSafe from '@/components/hydration-safe';
+
 
 function UserNav() {
   const { user, isUserLoading } = useUser();
@@ -150,36 +152,40 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <MainNav />
           </div>
           <div className="mt-auto p-4 border-t">
-            <UserNav />
+            <HydrationSafe>
+              <UserNav />
+            </HydrationSafe>
           </div>
         </div>
       </div>
       <div className="flex flex-col">
         <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6 md:hidden">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="shrink-0 md:hidden"
-              >
-                <Menu className="h-5 w-5" />
-                <span className="sr-only">Toggle navigation menu</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="flex flex-col">
-              <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
-                 <Link href="/" className="flex items-center gap-2 font-semibold">
-                    <Logo className="h-6 w-6" />
-                    <span className="">LinkItem</span>
-                </Link>
-              </div>
-              <MainNav />
-              <div className="mt-auto p-4 border-t">
-                <UserNav />
-              </div>
-            </SheetContent>
-          </Sheet>
+         <HydrationSafe>
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="shrink-0 md:hidden"
+                >
+                  <Menu className="h-5 w-5" />
+                  <span className="sr-only">Toggle navigation menu</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="flex flex-col">
+                <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+                   <Link href="/" className="flex items-center gap-2 font-semibold">
+                      <Logo className="h-6 w-6" />
+                      <span className="">LinkItem</span>
+                  </Link>
+                </div>
+                <MainNav />
+                <div className="mt-auto p-4 border-t">
+                    <UserNav />
+                </div>
+              </SheetContent>
+            </Sheet>
+          </HydrationSafe>
            <div className="flex-1 text-center font-semibold">Dashboard</div>
             <div className='w-8'></div>
         </header>

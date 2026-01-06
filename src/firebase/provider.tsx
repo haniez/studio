@@ -144,11 +144,10 @@ export const useAuth = (): Auth & {loading?: boolean} => {
 };
 
 /** Hook to access Firestore instance. */
-export const useFirestore = (): Firestore | null => {
+export const useFirestore = (): Firestore => {
   const context = useContext(FirebaseContext);
-   if (context === undefined) {
-    // This can happen on first render, return null and let consumers handle it.
-    return null;
+   if (context === undefined || !context.firestore) {
+    throw new Error("useFirestore must be used within a FirebaseProvider with a valid firestore instance.");
   }
   return context.firestore;
 };

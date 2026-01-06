@@ -10,17 +10,18 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import type { Item } from '@/lib/types';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Button } from "../ui/button";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Skeleton } from "../ui/skeleton";
+import { useMemo } from "react";
 
 export default function RecentItemsList({ userId }: { userId: string }) {
   const firestore = useFirestore();
-  const itemsRef = useMemoFirebase(() => {
-    if (!firestore || !userId) return null;
+  const itemsRef = useMemo(() => {
+    if (!userId) return null;
     return query(
       collection(firestore, 'users', userId, 'products'),
       orderBy('itemNumber', 'desc'),

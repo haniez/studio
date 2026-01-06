@@ -1,7 +1,7 @@
 'use client';
 import { useMemo } from 'react';
 import { User } from 'firebase/auth';
-import { useAuth, useFirestore, useMemoFirebase } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { doc } from 'firebase/firestore';
 
@@ -16,13 +16,12 @@ import { doc } from 'firebase/firestore';
  */
 export function useUser() {
   const auth = useAuth();
-  const firestore = useFirestore();
+  const firestore = useFirestore(); // This will now throw if not ready
   const user = auth.currentUser;
 
   // This reference is memoized and will only be created when `firestore` and `user` are available.
-  // `useMemoFirebase` returns null if the dependencies aren't ready.
-  const userDocRef = useMemoFirebase(
-    () => (firestore && user ? doc(firestore, `users/${user.uid}`) : null),
+  const userDocRef = useMemo(
+    () => (user ? doc(firestore, `users/${user.uid}`) : null),
     [firestore, user]
   );
   

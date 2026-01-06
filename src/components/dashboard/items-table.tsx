@@ -14,14 +14,15 @@ import { MoreHorizontal, Star, Archive, ArchiveRestore } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { Item } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore } from '@/firebase';
 import { collection, doc, updateDoc, query, orderBy } from 'firebase/firestore';
 import { cn } from "@/lib/utils";
+import { useMemo } from "react";
 
 export default function ItemsTable({ userId }: { userId: string }) {
   const firestore = useFirestore();
-  const itemsQuery = useMemoFirebase(() => {
-    if (!firestore || !userId) return null;
+  const itemsQuery = useMemo(() => {
+    if (!userId) return null;
     return query(
       collection(firestore, 'users', userId, 'products'),
       orderBy('itemNumber', 'asc')

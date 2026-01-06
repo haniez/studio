@@ -1,127 +1,95 @@
 'use client';
 
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState } from 'react';
+import { Item } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, ExternalLink, X, Loader2 } from 'lucide-react';
-import type { Item } from '@/lib/types';
+import { Search, X, ArrowRight, ShoppingCart } from 'lucide-react';
 import Image from 'next/image';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection } from 'firebase/firestore';
-import { useFirestore, useUser } from '@/firebase';
+import Link from 'next/link';
 
 export default function ItemSearch({ items }: { items: Item[] }) {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [isSearching, setIsSearching] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const firestore = useFirestore();
-  const { user } = useUser();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [foundItem, setFoundItem] = useState<Item | null>(null);
+  const [searchAttempted, setSearchAttempted] = useState(false);
 
-  const activeItems = useMemo(
-    () => items.filter((item) => item.isActive),
-    [items]
-  );
-
-  const searchResult = useMemo(() => {
-    if (!searchTerm) return null;
-    return activeItems.find(
-      (item) => item.itemNumber.toString() === searchTerm.replace('#', '')
-    );
-  }, [searchTerm, activeItems]);
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchTerm) return;
-    setIsSearching(true);
-    // Simulate a small delay for user feedback
-    setTimeout(() => setIsSearching(false), 300);
-  };
-
-  const handleLinkClick = (item: Item) => {
-    if (firestore && item.id && user?.uid) {
-       const eventLogRef = collection(firestore, 'event_logs');
-        addDocumentNonBlocking(eventLogRef, {
-            productId: item.id,
-            userId: user.uid,
-            eventType: 'click',
-            eventTime: new Date().toISOString(),
-        });
+  const handleSearch = () => {
+    setSearchAttempted(true);
+    const query = searchQuery.toLowerCase().replace('#', '').trim();
+    if (!query) {
+        setFoundItem(null);
+        return;
     }
-    window.open(item.finalUrl, '_blank');
+    const result = items.find((item) => item.itemNumber.toString() === query);
+    setFoundItem(result || null);
   };
 
-  const clearSearch = () => {
-    setSearchTerm('');
-    setIsSearching(false);
-    inputRef.current?.focus();
+  const handleReset = () => {
+    setSearchQuery('');
+    setFoundItem(null);
+    setSearchAttempted(false);
   };
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
 
   return (
-    <div className="space-y-4">
-      <form onSubmit={handleSearch} className="flex gap-2">
+    <div className="w-full space-y-4">
+      <div className="flex gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
           <Input
-            ref={inputRef}
             type="text"
-            inputMode="numeric"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value.replace(/[^0-9]/g, ''))}
-            placeholder="Search by item number..."
-            className="pl-10 text-lg h-14"
+            placeholder="Enter item number (e.g., 20)"
+            className="pl-10"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
           />
-          {searchTerm && (
-             <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8"
-                onClick={clearSearch}
+          {searchQuery && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7"
+              onClick={handleReset}
             >
-                <X className="h-5 w-5 text-muted-foreground" />
-             </Button>
+              <X className="h-4 w-4" />
+            </Button>
           )}
         </div>
-      </form>
+        <Button onClick={handleSearch}>Search</Button>
+      </div>
       
-      {isSearching ? (
-        <div className="flex items-center justify-center p-8">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : searchTerm && searchResult ? (
-        <div className="bg-muted/50 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center gap-4 animate-in fade-in-50">
-          {searchResult.imageUrl && (
-            <Image
-              src={searchResult.imageUrl}
-              alt={searchResult.title}
-              width={64}
-              height={64}
-              className="rounded-md border bg-background object-cover aspect-square"
-              data-ai-hint={searchResult.imageHint}
+      {searchAttempted && foundItem && (
+        <div className="bg-secondary/50 rounded-lg p-4 flex flex-col sm:flex-row items-center gap-4">
+          {foundItem.imageUrl && (
+            <Image 
+                src={foundItem.imageUrl}
+                alt={foundItem.title}
+                width={80}
+                height={80}
+                className="rounded-md object-cover aspect-square border"
+                data-ai-hint={foundItem.imageHint}
             />
           )}
-          <div className="flex-1">
-            <p className="font-bold text-lg text-primary">#{searchResult.itemNumber}</p>
-            <p className="font-medium">{searchResult.title}</p>
-            {searchResult.caption && (
-              <p className="text-sm text-muted-foreground mt-1">{searchResult.caption}</p>
-            )}
+          <div className="flex-1 text-center sm:text-left">
+            <p className="font-bold">Item #{foundItem.itemNumber}: {foundItem.title}</p>
+            <p className="text-sm text-muted-foreground flex items-center justify-center sm:justify-start gap-1">
+                <ShoppingCart className="h-4 w-4" />
+                {foundItem.platform}
+            </p>
           </div>
-          <Button onClick={() => handleLinkClick(searchResult)} className="w-full sm:w-auto">
-            {searchResult.ctaLabel || 'View Item'}
-            <ExternalLink className="ml-2 h-4 w-4" />
+          <Button asChild>
+            <Link href={foundItem.finalUrl} target="_blank" rel="noopener noreferrer">
+              {foundItem.ctaLabel}
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
           </Button>
         </div>
-      ) : searchTerm && !searchResult ? (
-        <div className="text-center p-8 text-muted-foreground animate-in fade-in-50">
-          <p>No item found for <span className="font-bold text-foreground">#{searchTerm}</span>.</p>
-          <p className="text-sm">Please check the item number and try again.</p>
-        </div>
-      ) : null}
+      )}
+
+      {searchAttempted && !foundItem && (
+         <div className="text-center text-muted-foreground py-4">
+            <p>No item found for &quot;{searchQuery}&quot;. Please check the number and try again.</p>
+         </div>
+      )}
     </div>
   );
 }

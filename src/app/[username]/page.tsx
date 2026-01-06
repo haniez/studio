@@ -18,6 +18,7 @@ type Props = {
 };
 
 export default function UserPublicPage({ params }: Props) {
+  const username = params.username;
   const firestore = useFirestore();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -25,10 +26,7 @@ export default function UserPublicPage({ params }: Props) {
   const [notFoundUser, setNotFoundUser] = useState(false);
 
   useEffect(() => {
-    if (!firestore) return;
-
-    const username = params.username;
-    if (!username) return;
+    if (!firestore || !username) return;
 
     const fetchUserAndItems = async () => {
       setLoading(true);
@@ -47,10 +45,12 @@ export default function UserPublicPage({ params }: Props) {
         const userData = { id: userDoc.id, ...userDoc.data() } as UserProfile;
         setUser(userData);
 
-        const itemsRef = collection(firestore, `users/${userDoc.id}/products`);
-        const itemsSnapshot = await getDocs(query(itemsRef, where('isActive', '==', true)));
-        const itemsData = itemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Item));
-        setItems(itemsData);
+        if (userData.id) {
+          const itemsRef = collection(firestore, `users/${userData.id}/products`);
+          const itemsSnapshot = await getDocs(query(itemsRef, where('isActive', '==', true)));
+          const itemsData = itemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Item));
+          setItems(itemsData);
+        }
 
       } catch (error) {
         console.error("Error fetching user data:", error);
@@ -61,7 +61,7 @@ export default function UserPublicPage({ params }: Props) {
     };
 
     fetchUserAndItems();
-  }, [firestore, params.username]);
+  }, [firestore, username]);
 
    if (loading) {
      return (
@@ -113,12 +113,4 @@ export default function UserPublicPage({ params }: Props) {
       )}
     </div>
   );
-}
-
-declare module '@/components/public/featured-items' {
-    export default function FeaturedItems(props: { user: UserProfile, items: Item[] }): JSX.Element;
-}
-
-declare module '@/components/public/item-search' {
-    export default function ItemSearch(props: { items: Item[] }): JSX.Element;
 }

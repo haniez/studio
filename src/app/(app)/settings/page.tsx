@@ -295,11 +295,11 @@ export default function SettingsPage() {
                          <Label htmlFor="username">Public Username</Label>
                          <div className="relative">
                             <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">
-                                {typeof window !== 'undefined' ? `${window.location.host}/` : 'domain.com/'}
+                                linkitem.com/
                             </span>
                             <Input
                                 id="username"
-                                className="pl-36" // Adjust padding to not overlap prefix
+                                className="pl-24"
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
                                 autoComplete="off"
@@ -326,3 +326,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    

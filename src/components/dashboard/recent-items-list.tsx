@@ -15,12 +15,12 @@ import { Button } from "../ui/button";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Skeleton } from "../ui/skeleton";
-import { useMemo } from "react";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { db } from "@/firebase/client";
+import { useMemoFirebase } from "@/firebase/use-memo-firebase";
 
 export default function RecentItemsList({ userId }: { userId: string }) {
-  const itemsRef = useMemo(() => {
+  const itemsRef = useMemoFirebase(() => {
     if (!userId) return null;
     return query(
       collection(db, 'users', userId, 'products'),
@@ -43,7 +43,7 @@ export default function RecentItemsList({ userId }: { userId: string }) {
   if (!items || items.length === 0) {
     return (
         <div className="text-center text-muted-foreground bg-secondary/50 p-8 rounded-md">
-            <p>You haven&apos;t added any items yet.</p>
+            <p>You haven't added any items yet.</p>
             <p className="text-sm">Once you add items, your 3 most recent will appear here.</p>
         </div>
     )

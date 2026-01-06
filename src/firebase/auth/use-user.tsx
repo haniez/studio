@@ -30,7 +30,7 @@ export function useUser() {
     error: profileError,
   } = useDoc(userDocRef);
 
-  const isUserLoading = auth.loading || isProfileLoading;
+  const isUserLoading = auth.loading || isProfileLoading || !firestore;
 
   return {
     user,

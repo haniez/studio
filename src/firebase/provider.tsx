@@ -1,6 +1,6 @@
 'use client';
 
-import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
+import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { Firestore } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
@@ -157,20 +157,6 @@ export const useFirebaseApp = (): FirebaseApp => {
   const { firebaseApp } = useFirebase();
   return firebaseApp;
 };
-
-
-export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T | null {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const memoized = useMemo(factory, deps);
-  
-  // This check is the key. If any dependency is null/undefined, the factory should return null.
-  // This prevents partially initialized objects from being returned and used.
-  if (deps.some(dep => dep === null || dep === undefined)) {
-    return null;
-  }
-  
-  return memoized;
-}
 
 /**
  * Hook specifically for accessing the authenticated user's state.

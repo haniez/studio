@@ -8,9 +8,9 @@ import { Loader2, ShoppingCart } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { extractProductDetails } from '@/ai/flows/extract-product-details';
-import { placeholderImages } from '@/lib/placeholder-images.json';
+import imageData from '@/lib/placeholder-images.json';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '../ui/card';
 import { Skeleton } from '../ui/skeleton';
@@ -49,7 +49,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
       if (details.finalUrl.includes('lazada')) platform = 'Lazada';
       if (details.finalUrl.includes('tiktok')) platform = 'TikTok Shop';
       
-      const placeholderImage = placeholderImages.find(p => p.id.startsWith('product-'));
+      const placeholderImage = imageData.placeholderImages.find(p => p.id.startsWith('product-'));
 
       setFetchedDetails({
         platform,

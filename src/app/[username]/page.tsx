@@ -170,11 +170,13 @@ export default function UserPublicPage() {
     const searchTerm = search.replace('#', '').trim().toLowerCase();
     if (!searchTerm) return [];
 
-    return activeItems.filter(item => 
-      String(item.itemNumber).includes(searchTerm) || 
-      item.title.toLowerCase().includes(searchTerm) ||
-      item.platform.toLowerCase().includes(searchTerm)
-    );
+    return activeItems.filter(item => {
+      const isItemNumberMatch = String(item.itemNumber) === searchTerm;
+      const isTitleMatch = item.title.toLowerCase().includes(searchTerm);
+      const isPlatformMatch = item.platform.toLowerCase().includes(searchTerm);
+      
+      return isItemNumberMatch || isTitleMatch || isPlatformMatch;
+    });
   }, [activeItems, search]);
 
 

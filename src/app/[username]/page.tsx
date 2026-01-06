@@ -1,0 +1,214 @@
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { useParams } from 'next/navigation';
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  limit,
+  orderBy,
+  doc,
+  getDoc,
+} from 'firebase/firestore';
+import { db } from '@/firebase/client';
+import { useCollection } from '@/firebase/firestore/use-collection';
+import type { UserProfile, Item } from '@/lib/types';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
+import { Search, Star } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+
+function ItemCard({ item }: { item: Item }) {
+  const ctaLabel = `Buy from ${item.platform}`;
+  return (
+    <Card className="overflow-hidden">
+      <CardContent className="p-0">
+        <a href={item.finalUrl} target="_blank" rel="noopener noreferrer">
+          <div className="aspect-square relative bg-muted">
+            {item.imageUrl && (
+              <Image
+                src={item.imageUrl}
+                alt={item.title}
+                fill
+                className="object-cover"
+              />
+            )}
+          </div>
+          <div className="p-4 space-y-2">
+            <p className="font-semibold text-sm truncate">{`#${item.itemNumber} - ${item.title}`}</p>
+            <Button className="w-full">{ctaLabel}</Button>
+          </div>
+        </a>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ProfileHeaderSkeleton() {
+  return (
+    <div className="flex items-center gap-4">
+      <Skeleton className="h-20 w-20 rounded-full" />
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-40" />
+        <Skeleton className="h-5 w-24" />
+      </div>
+    </div>
+  );
+}
+
+function ItemsGridSkeleton() {
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <Card key={i}>
+          <CardContent className="p-0">
+            <Skeleton className="aspect-square w-full" />
+            <div className="p-4 space-y-2">
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+
+export default function UserPublicPage() {
+  const params = useParams();
+  const username = params.username as string;
+  const [search, setSearch] = useState('');
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      if (!username) return;
+      setIsLoadingProfile(true);
+      setError(null);
+      try {
+        const usernamesRef = collection(db, 'usernames');
+        const q = query(usernamesRef, where('uid', '!=', null), limit(1)); // This is a bit of a hack to find a user by username, since we store username in the user doc
+        
+        const usersRef = collection(db, 'users');
+        const userQuery = query(usersRef, where('username', '==', username.toLowerCase()), limit(1));
+
+        const userSnapshot = await getDocs(userQuery);
+
+        if (userSnapshot.empty) {
+          setError('User not found.');
+        } else {
+          const userDoc = userSnapshot.docs[0];
+          setUserProfile({ id: userDoc.id, ...userDoc.data() } as UserProfile);
+        }
+      } catch (e) {
+        console.error("Error fetching user profile:", e);
+        setError('An error occurred while fetching the profile.');
+      } finally {
+        setIsLoadingProfile(false);
+      }
+    };
+
+    fetchUserProfile();
+  }, [username]);
+
+  const itemsQuery = useMemo(() => {
+    if (!userProfile) return null;
+    const baseQuery = query(
+      collection(db, `users/${userProfile.id}/products`),
+      where('isActive', '==', true),
+      orderBy('itemNumber', 'asc')
+    );
+    return baseQuery;
+  }, [userProfile]);
+
+  const { data: allItems, isLoading: isLoadingItems } = useCollection<Item>(itemsQuery);
+
+  const featuredItems = useMemo(() => allItems?.filter(item => item.isFeatured) || [], [allItems]);
+  
+  const filteredItems = useMemo(() => {
+    if (!allItems) return [];
+    if (!search) return allItems.filter(item => !item.isFeatured);
+    
+    const searchTerm = search.replace('#', '').trim();
+    return allItems.filter(item => 
+      String(item.itemNumber).includes(searchTerm) || 
+      item.title.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [allItems, search]);
+
+  const userInitial = userProfile?.displayName?.charAt(0).toUpperCase() || '?';
+
+  return (
+    <div className="container max-w-5xl mx-auto py-8 px-4">
+      <div className="space-y-8">
+        {isLoadingProfile ? (
+          <ProfileHeaderSkeleton />
+        ) : userProfile ? (
+          <header className="flex flex-col sm:flex-row items-center gap-4">
+            <Avatar className="h-20 w-20">
+              <AvatarImage src={userProfile.avatarUrl} alt={userProfile.displayName} />
+              <AvatarFallback>{userInitial}</AvatarFallback>
+            </Avatar>
+            <div>
+              <h1 className="text-3xl font-bold">{userProfile.displayName}</h1>
+              <p className="text-muted-foreground">@{userProfile.username}</p>
+            </div>
+          </header>
+        ) : (
+          <p className="text-center text-red-500">{error}</p>
+        )}
+        
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Input
+            type="search"
+            placeholder="Search by item number or name..."
+            className="w-full pl-10 text-lg py-6"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        
+        {isLoadingItems && !allItems && <ItemsGridSkeleton />}
+        
+        {/* Featured Items */}
+        {featuredItems.length > 0 && !search && (
+          <div className="space-y-4">
+            <h2 className="text-xl font-bold flex items-center gap-2"><Star className="text-yellow-500" /> Featured Items</h2>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {featuredItems.map(item => <ItemCard key={item.id} item={item} />)}
+            </div>
+          </div>
+        )}
+
+        {/* All/Filtered Items */}
+        <div className="space-y-4">
+            {search && <h2 className="text-xl font-bold">Search Results</h2>}
+            {filteredItems.length > 0 ? (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {filteredItems.map(item => <ItemCard key={item.id} item={item} />)}
+                </div>
+            ) : allItems && !isLoadingItems && (
+                 <div className="text-center py-12">
+                    <p className="text-muted-foreground">{search ? "No items found for your search." : "This seller hasn't added any items yet."}</p>
+                 </div>
+            )}
+        </div>
+      </div>
+    </div>
+  );
+}

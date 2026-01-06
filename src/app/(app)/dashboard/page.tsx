@@ -8,11 +8,12 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy } from 'lucide-react';
+import { Copy, ArrowRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import RecentItemsList from '@/components/dashboard/recent-items-list';
 import { useUser } from '@/firebase/auth/use-user';
+import Link from 'next/link';
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();

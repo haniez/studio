@@ -53,26 +53,39 @@ service cloud.firestore {
     }
 
     /**
-     * Validates the integrity of a new UserProfile document upon creation.
-     * Ensures the internal 'id' field matches the document's path ID (the user's auth UID).
+     * Validates that the username string conforms to the required format.
+     * Usernames must be 3-15 characters long and contain only letters, numbers, and underscores.
      */
-    function isValidUserProfileCreate(userId) {
-      let data = request.resource.data;
-      return data.id == userId;
+    function isValidUsernameFormat(username) {
+        return username.matches('^[a-zA-Z0-9_]{3,15}$');
     }
 
     /**
-     * Enforces immutability of the 'id' field within a UserProfile document during an update.
+     * Validates the integrity of a new UserProfile document upon creation.
+     * Ensures the internal 'id' and 'username' fields are valid and match expectations.
+     */
+    function isValidUserProfileCreate(userId) {
+      let data = request.resource.data;
+      return data.id == userId && isValidUsernameFormat(data.username);
+    }
+
+    /**
+     * Enforces immutability of the 'id' and 'username' fields within a UserProfile document during an update.
      */
     function isImmutableUserProfileUpdate() {
-      return request.resource.data.id == resource.data.id;
+      let data = request.resource.data;
+      let existingData = resource.data;
+      return data.id == existingData.id && data.username == existingData.username;
     }
     
     /**
-     * Validates that the user creating a username record is the user the record points to.
+     * Validates that the user creating a username record is the user the record points to,
+     * and that the username itself is in the correct format.
      */
-    function isValidUsernameCreate() {
-      return isSignedIn() && request.resource.data.uid == request.auth.uid;
+    function isValidUsernameCreate(username) {
+      return isSignedIn() 
+        && request.resource.data.uid == request.auth.uid
+        && isValidUsernameFormat(username);
     }
 
     /**
@@ -107,11 +120,10 @@ service cloud.firestore {
     /**
      * @description Controls access to user profile documents.
      * @path /users/{userId}
-     * @allow (get) A user (auth.uid='user_abc') reads their own profile at /users/user_abc.
      * @allow (get) Any client can read any user profile IF they know the user's UID. This is for public pages.
      * @allow (create) A new user (auth.uid='user_xyz') creates their profile at /users/user_xyz.
      * @deny (list) Listing all users is denied to prevent user enumeration.
-     * @deny (update) A user (auth.uid='user_abc') tries to update another user's profile at /users/user_xyz.
+     * @deny (update) A user tries to change their own username after account creation.
      * @principle Restricts write access to a user's own data. Reads are public if the UID is known.
      */
     match /users/{userId} {
@@ -139,16 +151,16 @@ service cloud.firestore {
     }
     
     /**
-     * @description Public mapping of usernames to UIDs.
+     * @description Public mapping of usernames to UIDs. This collection enforces username uniqueness.
      * @path /usernames/{username}
      * @allow (get) Anyone can read this to find a user's UID from their username.
-     * @allow (create) Only the user themselves can create their username mapping.
-     * @deny (list, update, delete) To prevent enumeration and modification.
+     * @allow (create) Only the user themselves can create their username mapping, and only if the username format is valid.
+     * @deny (list, update, delete) To prevent enumeration and modification. Update/delete are denied to make usernames permanent.
      */
     match /usernames/{username} {
       allow get: if true;
       allow list: if false;
-      allow create: if isValidUsernameCreate();
+      allow create: if isValidUsernameCreate(username);
       allow update: if false;
       allow delete: if false;
     }

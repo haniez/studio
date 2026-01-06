@@ -106,7 +106,7 @@ export default function UserPublicPage() {
       setIsLoadingProfile(true);
       setError(null);
       try {
-        // Step 1: Look up the UID from the usernames collection
+        // Step 1: Look up the UID from the usernames collection (case-insensitive)
         const usernameRef = doc(db, 'usernames', username.toLowerCase());
         const usernameSnap = await getDoc(usernameRef);
 

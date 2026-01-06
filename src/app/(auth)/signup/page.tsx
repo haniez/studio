@@ -13,17 +13,74 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Logo } from "@/components/logo"
-import { initiateEmailSignUp } from "@/firebase/non-blocking-login";
 import { GoogleAuthProvider, signInWithPopup, updateProfile, User } from "firebase/auth";
-import { useState, useEffect } from "react";
-import { doc, writeBatch } from "firebase/firestore";
+import { useState, useEffect, useCallback } from "react";
+import { doc, getDoc, writeBatch } from "firebase/firestore";
 import { auth, db } from '@/firebase/client';
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { useDebounce } from "@/hooks/use-debounce";
+import { Loader2 } from "lucide-react";
 
+// --- Username Validation ---
+const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,15}$/;
+
+const UsernameStatus = {
+  CHECKING: 'checking',
+  AVAILABLE: 'available',
+  UNAVAILABLE: 'unavailable',
+  INVALID: 'invalid',
+  EMPTY: 'empty',
+};
+
+function UsernameFeedback({ status, username }: { status: string, username: string }) {
+  if (!username) return null;
+
+  switch (status) {
+    case UsernameStatus.CHECKING:
+      return <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Checking...</p>;
+    case UsernameStatus.AVAILABLE:
+      return <p className="text-sm text-green-600">@{username} is available!</p>;
+    case UsernameStatus.UNAVAILABLE:
+      return <p className="text-sm text-destructive">@{username} is already taken.</p>;
+    case UsernameStatus.INVALID:
+      return <p className="text-sm text-destructive">Usernames must be 3-15 characters long and can only contain letters, numbers, and underscores.</p>;
+    default:
+      return null;
+  }
+}
+
+// --- Main Signup Component ---
 export default function SignupPage() {
   const router = useRouter();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const [usernameStatus, setUsernameStatus] = useState(UsernameStatus.EMPTY);
+  const debouncedUsername = useDebounce(username, 500);
+
+  // Check username availability against Firestore
+  const checkUsername = useCallback(async (uname: string) => {
+    if (!uname) {
+      setUsernameStatus(UsernameStatus.EMPTY);
+      return;
+    }
+    if (!USERNAME_REGEX.test(uname)) {
+      setUsernameStatus(UsernameStatus.INVALID);
+      return;
+    }
+
+    setUsernameStatus(UsernameStatus.CHECKING);
+    const usernameRef = doc(db, 'usernames', uname.toLowerCase());
+    const docSnap = await getDoc(usernameRef);
+    setUsernameStatus(docSnap.exists() ? UsernameStatus.UNAVAILABLE : UsernameStatus.AVAILABLE);
+  }, []);
+
+  useEffect(() => {
+    checkUsername(debouncedUsername);
+  }, [debouncedUsername, checkUsername]);
+
 
   const createUserData = async (user: User, uname: string, isGoogleSignIn: boolean = false) => {
     const batch = writeBatch(db);
@@ -55,29 +112,51 @@ export default function SignupPage() {
   };
 
   const handleSignUp = async () => {
+    if (usernameStatus !== UsernameStatus.AVAILABLE) {
+      alert('Please choose an available username.');
+      return;
+    }
+    setIsLoading(true);
     try {
-      const userCredential = await initiateEmailSignUp(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       if (userCredential?.user) {
         await createUserData(userCredential.user, username);
       }
     } catch (error) {
       console.error("Sign up error", error);
+      alert('Could not create account. Check console for details.');
+    } finally {
+        setIsLoading(false);
     }
   };
 
   const handleGoogleSignUp = async () => {
+     setIsLoading(true);
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
       if (user) {
-        // For Google Sign-Up, we need a username. We'll derive it from the email for now.
-        // A better UX would be to prompt the user for a unique username post-signup.
-        const googleUsername = user.email ? user.email.split('@')[0] : 'user' + Date.now();
-        await createUserData(user, googleUsername, true);
+        // For Google Sign-Up, we need a username. We'll derive it from the email.
+        const googleUsername = user.email ? user.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') : 'user' + Date.now();
+        
+        // We must check if this generated username is available.
+        const usernameRef = doc(db, 'usernames', googleUsername.toLowerCase());
+        const usernameSnap = await getDoc(usernameRef);
+        
+        let finalUsername = googleUsername;
+        if (usernameSnap.exists()) {
+           // If it exists, append a short random string to make it unique.
+           finalUsername = `${googleUsername}${Math.random().toString(36).substring(2, 6)}`;
+        }
+        
+        await createUserData(user, finalUsername, true);
       }
     } catch (error) {
       console.error("Google sign-up error", error);
+      alert('Could not sign up with Google. Check console for details.');
+    } finally {
+        setIsLoading(false);
     }
   };
   
@@ -90,6 +169,8 @@ export default function SignupPage() {
     return () => unsubscribe();
   }, [router]);
 
+  const isSignupDisabled = usernameStatus !== UsernameStatus.AVAILABLE || !email || !password || isLoading;
+
   return (
     <div className="flex items-center justify-center min-h-screen">
       <Card className="mx-auto max-w-sm w-full">
@@ -99,7 +180,7 @@ export default function SignupPage() {
           </Link>
           <CardTitle className="text-2xl text-center">Create an account</CardTitle>
           <CardDescription className="text-center">
-            Enter your details below to create your LinkItem account
+            Claim your username to get started.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -112,7 +193,9 @@ export default function SignupPage() {
                 required 
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
+                autoComplete="off"
               />
+              <UsernameFeedback status={usernameStatus} username={debouncedUsername} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
@@ -134,11 +217,11 @@ export default function SignupPage() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
-            <Button type="submit" className="w-full" onClick={handleSignUp}>
-              Create an account
+            <Button type="submit" className="w-full" onClick={handleSignUp} disabled={isSignupDisabled}>
+              {isLoading ? <Loader2 className="animate-spin"/> : 'Create an account'}
             </Button>
-             <Button variant="outline" className="w-full" onClick={handleGoogleSignUp}>
-              Sign up with Google
+             <Button variant="outline" className="w-full" onClick={handleGoogleSignUp} disabled={isLoading}>
+              {isLoading ? <Loader2 className="animate-spin"/> : 'Sign up with Google'}
             </Button>
           </div>
           <div className="mt-4 text-center text-sm">

@@ -7,17 +7,17 @@ import FeaturedItems from '@/components/public/featured-items';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { useFirestore } from '@/firebase';
-import type { UserProfile, Item } from '@/lib/types';
+import type { UserProfile } from '@/lib/types';
 import { useState, useEffect } from 'react';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Item } from '@/lib/types';
 
 type Props = {
   params: { username: string };
 };
 
 export default function UserPublicPage({ params }: Props) {
-  const username = params.username;
   const firestore = useFirestore();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -25,7 +25,10 @@ export default function UserPublicPage({ params }: Props) {
   const [notFoundUser, setNotFoundUser] = useState(false);
 
   useEffect(() => {
-    if (!firestore || !username) return;
+    if (!firestore) return;
+
+    const username = params.username;
+    if (!username) return;
 
     const fetchUserAndItems = async () => {
       setLoading(true);
@@ -58,7 +61,7 @@ export default function UserPublicPage({ params }: Props) {
     };
 
     fetchUserAndItems();
-  }, [firestore, username]);
+  }, [firestore, params.username]);
 
    if (loading) {
      return (
@@ -114,4 +117,8 @@ export default function UserPublicPage({ params }: Props) {
 
 declare module '@/components/public/featured-items' {
     export default function FeaturedItems(props: { user: UserProfile, items: Item[] }): JSX.Element;
+}
+
+declare module '@/components/public/item-search' {
+    export default function ItemSearch(props: { items: Item[] }): JSX.Element;
 }

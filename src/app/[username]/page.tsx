@@ -5,19 +5,23 @@ import { notFound, useParams } from 'next/navigation';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import {
   collection,
+  doc,
+  getDoc,
+  getDocs,
   query,
   where,
-  getDocs,
-  limit,
 } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ItemSearch from '@/components/public/item-search';
 import FeaturedItems from '@/components/public/featured-items';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
-import type { UserProfile } from '@/lib/types';
+import type { UserProfile, Item } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Item } from '@/lib/types';
+
+type Props = {
+  params: { username: string };
+};
 
 export default function UserPublicPage() {
   const params = useParams();
@@ -29,43 +33,56 @@ export default function UserPublicPage() {
 
   useEffect(() => {
     const fetchUserAndItems = async () => {
-      if (!firestore || !username) return;
+      if (!firestore || !username) {
+        setLoading(false);
+        return;
+      }
 
       setLoading(true);
-      const usersRef = collection(firestore, 'users');
-      const q = query(usersRef, where('username', '==', username), limit(1));
-      
       try {
-        const querySnapshot = await getDocs(q);
+        // Step 1: Look up the username in the /usernames collection to get the UID
+        const usernameRef = doc(firestore, 'usernames', username);
+        const usernameSnap = await getDoc(usernameRef);
 
-        if (querySnapshot.empty) {
+        if (!usernameSnap.exists()) {
+          console.log(`Username '${username}' not found.`);
           setUser(null);
           setItems([]);
-        } else {
-          const userDoc = querySnapshot.docs[0];
-          const userData = { id: userDoc.id, ...userDoc.data() } as UserProfile;
-          setUser(userData);
-
-          const itemsRef = collection(
-            firestore,
-            `users/${userDoc.id}/products`
-          );
-          const itemsQuery = query(itemsRef, where('isActive', '==', true));
-          const itemsSnapshot = await getDocs(itemsQuery);
-          const itemsData = itemsSnapshot.docs.map(
-            (doc) => ({ id: doc.id, ...doc.data() } as Item)
-          );
-          setItems(itemsData);
+          return;
         }
+
+        const { uid } = usernameSnap.data() as { uid: string };
+
+        // Step 2: Use the UID to fetch the user profile from the /users collection
+        const userRef = doc(firestore, 'users', uid);
+        const userSnap = await getDoc(userRef);
+
+        if (!userSnap.exists()) {
+          console.log(`User profile for UID '${uid}' not found.`);
+          setUser(null);
+          setItems([]);
+          return;
+        }
+        
+        const userData = { id: userSnap.id, ...userSnap.data() } as UserProfile;
+        setUser(userData);
+        
+        // Step 3: Fetch the user's active products
+        const itemsRef = collection(firestore, `users/${uid}/products`);
+        const itemsQuery = query(itemsRef, where('isActive', '==', true));
+        const itemsSnapshot = await getDocs(itemsQuery);
+        const itemsData = itemsSnapshot.docs.map(
+          (doc) => ({ id: doc.id, ...doc.data() } as Item)
+        );
+        setItems(itemsData);
+
       } catch (error) {
         console.error('Error fetching user data:', error);
         setUser(null);
         setItems([]);
-        // This is a read operation, so we don't have request data,
-        // but we can still provide the path and operation type.
         const permissionError = new FirestorePermissionError({
-            path: usersRef.path,
-            operation: 'list' 
+            path: `usernames/${username}`,
+            operation: 'get' 
         });
         errorEmitter.emit('permission-error', permissionError);
       } finally {
@@ -78,7 +95,7 @@ export default function UserPublicPage() {
 
    if (loading) {
      return (
-        <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8">
+        <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8 bg-background">
             <main className="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center pt-16">
                 <header className="flex flex-col items-center text-center mb-8">
                     <Skeleton className="w-24 h-24 rounded-full mb-4" />
@@ -105,7 +122,7 @@ export default function UserPublicPage() {
   }
 
   return (
-    <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8">
+    <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8 bg-background">
       <main className="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center pt-16">
         <header className="flex flex-col items-center text-center mb-8">
           <Avatar className="w-24 h-24 mb-4 border-4 border-card shadow-md">

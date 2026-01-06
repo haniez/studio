@@ -15,9 +15,9 @@ import { Label } from "@/components/ui/label"
 import { Logo } from "@/components/logo"
 import { useAuth } from "@/firebase";
 import { initiateEmailSignUp } from "@/firebase/non-blocking-login";
-import { GoogleAuthProvider, signInWithPopup, updateProfile } from "firebase/auth";
+import { GoogleAuthProvider, signInWithPopup, updateProfile, User } from "firebase/auth";
 import { useState, useEffect } from "react";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, setDoc, writeBatch } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 
 export default function SignupPage() {
@@ -28,20 +28,42 @@ export default function SignupPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
+  const createUserData = async (user: User, uname: string, isGoogleSignIn: boolean = false) => {
+    if (!firestore) return;
+
+    const batch = writeBatch(firestore);
+
+    // 1. User profile document
+    const userRef = doc(firestore, "users", user.uid);
+    const displayName = isGoogleSignIn ? user.displayName : uname;
+    const userProfileData = {
+      id: user.uid,
+      username: uname.toLowerCase(),
+      email: user.email,
+      displayName: displayName,
+      planId: 'free',
+      stripeCustomerId: ''
+    };
+    batch.set(userRef, userProfileData, { merge: true });
+
+    // 2. Username lookup document
+    const usernameRef = doc(firestore, "usernames", uname.toLowerCase());
+    batch.set(usernameRef, { uid: user.uid });
+
+    // Commit the batch
+    await batch.commit();
+
+    // Update auth profile display name if it's an email sign up
+    if (!isGoogleSignIn && auth.currentUser) {
+       await updateProfile(auth.currentUser, { displayName: uname });
+    }
+  };
+
   const handleSignUp = async () => {
     try {
       const userCredential = await initiateEmailSignUp(auth, email, password);
-      if (auth.currentUser) {
-        await updateProfile(auth.currentUser, { displayName: username });
-        const userRef = doc(firestore, "users", auth.currentUser.uid);
-        await setDoc(userRef, {
-          id: auth.currentUser.uid,
-          username: username,
-          email: auth.currentUser.email,
-          displayName: username,
-          planId: 'free',
-          stripeCustomerId: ''
-        }, { merge: true });
+      if (userCredential?.user) {
+        await createUserData(userCredential.user, username);
       }
     } catch (error) {
       console.error("Sign up error", error);
@@ -54,15 +76,8 @@ export default function SignupPage() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
       if (user) {
-        const userRef = doc(firestore, "users", user.uid);
-        await setDoc(userRef, {
-          id: user.uid,
-          username: user.email?.split('@')[0] || user.uid,
-          email: user.email,
-          displayName: user.displayName,
-          planId: 'free',
-          stripeCustomerId: ''
-        }, { merge: true });
+        const googleUsername = user.email?.split('@')[0] || user.uid;
+        await createUserData(user, googleUsername, true);
       }
     } catch (error) {
       console.error("Google sign-up error", error);

@@ -37,8 +37,22 @@
         "username",
         "email",
         "displayName",
-        "planId",
-        "stripeCustomerId"
+        "planId"
+      ]
+    },
+    "Username": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Username",
+      "type": "object",
+      "description": "Represents a public username record for UID lookup.",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The UID of the user who owns this username."
+        }
+      },
+      "required": [
+        "uid"
       ]
     },
     "Product": {
@@ -189,11 +203,27 @@
           "schema": {
             "$ref": "#/backend/entities/UserProfile"
           },
-          "description": "Stores user profile information.  The document ID is the Firebase Auth UID.",
+          "description": "Stores user profile information. The document ID is the Firebase Auth UID.",
           "params": [
             {
               "name": "userId",
               "description": "The Firebase Auth UID of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/usernames/{username}",
+        "definition": {
+          "entityName": "Username",
+          "schema": {
+            "$ref": "#/backend/entities/Username"
+          },
+          "description": "Stores a public mapping from a username to a user's UID for public profile lookups. The document ID is the username.",
+          "params": [
+            {
+              "name": "username",
+              "description": "The user's unique username."
             }
           ]
         }

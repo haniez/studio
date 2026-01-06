@@ -1,47 +1,85 @@
+'use client';
+
 import { notFound } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ItemSearch from '@/components/public/item-search';
 import FeaturedItems from '@/components/public/featured-items';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
-import { initializeFirebase } from '@/firebase/server';
-import type { UserProfile } from '@/lib/types';
-import type { Item } from '@/lib/types';
+import { useFirestore } from '@/firebase';
+import type { UserProfile, Item } from '@/lib/types';
+import { useState, useEffect } from 'react';
+import { collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type Props = {
   params: { username: string };
 };
 
-async function getUserAndItems(username: string) {
-  const { firestore } = initializeFirebase();
+export default function UserPublicPage({ params }: Props) {
+  const username = params.username;
+  const firestore = useFirestore();
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [notFoundUser, setNotFoundUser] = useState(false);
 
-  const usersRef = firestore.collection('users');
-  const q = usersRef.where('username', '==', username).limit(1);
-  const querySnapshot = await q.get();
+  useEffect(() => {
+    if (!firestore || !username) return;
 
-  if (querySnapshot.empty) {
-    return { user: null, items: [] };
+    const fetchUserAndItems = async () => {
+      setLoading(true);
+      const usersRef = collection(firestore, 'users');
+      const q = query(usersRef, where('username', '==', username), limit(1));
+      
+      try {
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+          setNotFoundUser(true);
+          return;
+        }
+
+        const userDoc = querySnapshot.docs[0];
+        const userData = { id: userDoc.id, ...userDoc.data() } as UserProfile;
+        setUser(userData);
+
+        const itemsRef = collection(firestore, `users/${userDoc.id}/products`);
+        const itemsSnapshot = await getDocs(query(itemsRef, where('isActive', '==', true)));
+        const itemsData = itemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Item));
+        setItems(itemsData);
+
+      } catch (error) {
+        console.error("Error fetching user data:", error);
+        setNotFoundUser(true);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUserAndItems();
+  }, [firestore, username]);
+
+   if (loading) {
+     return (
+        <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8">
+            <main className="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center pt-16">
+                <header className="flex flex-col items-center text-center mb-8">
+                    <Skeleton className="w-24 h-24 mb-4 rounded-full" />
+                    <Skeleton className="h-8 w-40" />
+                </header>
+                <Skeleton className="w-full h-48 rounded-lg" />
+            </main>
+        </div>
+     );
+   }
+
+  if (notFoundUser) {
+    notFound();
   }
 
-  const userDoc = querySnapshot.docs[0];
-  const user = userDoc.data() as UserProfile;
-  user.id = userDoc.id; // Add the document ID to the user object
-
-  const itemsRef = firestore.collection(`users/${userDoc.id}/products`);
-  // Only fetch active items for the public page
-  const itemsSnapshot = await itemsRef.where('isActive', '==', true).get();
-  const items = itemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Item));
-
-  return { user, items };
-}
-
-
-export default async function UserPublicPage({ params }: Props) {
-  const { username } = params;
-  const { user, items } = await getUserAndItems(username);
-
   if (!user) {
-    notFound();
+    return null; // Should be handled by loading and notFound
   }
 
   return (

@@ -29,9 +29,10 @@ function BioLinkCard({ username }: { username: string }) {
       
       try {
         const urlObject = new URL(fullUrl);
+        // This creates a clean display URL like "domain.com/username"
         setDisplayUrl(`${urlObject.hostname}/${username}`);
       } catch (e) {
-        // Fallback for weird origins
+        // Fallback for environments where URL constructor might fail or for unusual origins
         setDisplayUrl(`${origin.replace(/^(https?:\/\/)/, '')}/${username}`);
       }
 
@@ -59,7 +60,7 @@ function BioLinkCard({ username }: { username: string }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center justify-between rounded-md border bg-muted px-4 py-2 gap-x-4 gap-y-2">
-          <p className="text-sm font-medium text-muted-foreground truncate">
+          <p className="text-sm font-medium text-muted-foreground truncate min-w-0">
             {displayUrl}
           </p>
           <div className="flex items-center gap-2 shrink-0">

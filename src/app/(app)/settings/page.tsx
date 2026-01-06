@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -248,7 +249,15 @@ export default function SettingsPage() {
                             value={avatarUrl}
                             onChange={(e) => setAvatarUrl(e.target.value)}
                         />
-                        <p className="text-sm text-muted-foreground">Paste a direct image URL (from Shopee, Imgur, Cloudinary, etc.)</p>
+                         <div className="text-sm text-muted-foreground bg-secondary/50 p-3 rounded-md border">
+                          <p className="font-semibold mb-2">How to upload an image:</p>
+                          <ol className="list-decimal list-inside space-y-1">
+                            <li>Go to <a href="https://postimages.org" target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">postimages.org</a></li>
+                            <li>Upload your image</li>
+                            <li>Copy the <span className="font-semibold">Direct Link</span></li>
+                            <li>Paste it here</li>
+                          </ol>
+                        </div>
                     </div>
 
                     {avatarUrl && isValidAvatarUrl && (
@@ -326,5 +335,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    

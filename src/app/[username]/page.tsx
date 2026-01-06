@@ -1,10 +1,11 @@
 
 import { notFound } from 'next/navigation';
 import { adminDb } from '@/firebase/server';
-import type { UserProfile, Item } from '@/lib/types';
+import type { UserProfile } from '@/lib/types';
 import PublicPageClient from '@/components/public/public-page-client';
+import { Item } from '@/lib/types';
 
-async function getUserData(username: string) {
+async function getUserData(username: string): Promise<{ user: UserProfile, items: Item[] } | null> {
     console.log(`[Server] Getting user data for: ${username}`);
     const usernameRef = adminDb.collection('usernames').doc(username.toLowerCase());
     const usernameSnap = await usernameRef.get();
@@ -33,12 +34,11 @@ async function getUserData(username: string) {
     
     const items = itemsSnapshot.docs.map(doc => {
         const data = doc.data();
-        // Ensure all fields are serializable
         return {
             id: doc.id,
             sellerId: data.sellerId,
             itemNumber: data.itemNumber,
-            title: data.title,
+            title: data.productTitle, // Corrected field name from previous versions
             finalUrl: data.finalUrl,
             platform: data.platform,
             isActive: data.isActive,
@@ -55,7 +55,7 @@ async function getUserData(username: string) {
     return { user, items };
 }
 
-// This is now a Server Component that fetches data
+// This is a Server Component that fetches data
 export default async function UserPublicPage({ params }: { params: { username: string } }) {
   console.log(`[Server] Rendering public page for username: ${params.username}`);
   const data = await getUserData(params.username);

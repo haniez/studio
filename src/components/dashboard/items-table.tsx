@@ -1,7 +1,5 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Image from 'next/image';
 import {
   Table,
   TableBody,
@@ -11,9 +9,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Copy } from "lucide-react";
+import { MoreHorizontal, Star, Archive, ArchiveRestore } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { Item } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -25,17 +22,13 @@ export default function ItemsTable({ userId }: { userId: string }) {
   const itemsRef = useMemoFirebase(() => collection(firestore, 'users', userId, 'products'), [firestore, userId]);
   const { data: items, isLoading } = useCollection<Item>(itemsRef);
   const { toast } = useToast();
-  // We need to know the user's plan to enforce limits. This should come from user data.
-  const userPlan = 'pro'; // Hardcoded for now, should be dynamic
+  // This should come from user data, hardcoded for now.
+  const userPlan = 'pro'; 
 
-  const handleStatusChange = async (itemId: string, newStatus: boolean) => {
-    const itemRef = doc(firestore, 'users', userId, 'products', itemId);
-    await updateDoc(itemRef, { isActive: newStatus });
-  };
-  
-  const handleFeatureChange = async (itemId: string, newFeatured: boolean) => {
-    const featuredCount = items?.filter(item => item.isFeatured).length || 0;
+  const handleFeatureChange = async (item: Item) => {
+    const featuredCount = items?.filter(i => i.isFeatured).length || 0;
     const planLimit = userPlan === 'pro' ? 3 : 1;
+    const newFeatured = !item.isFeatured;
 
     if (newFeatured && featuredCount >= planLimit) {
       toast({
@@ -46,18 +39,26 @@ export default function ItemsTable({ userId }: { userId: string }) {
       return;
     }
     
-    const itemRef = doc(firestore, 'users', userId, 'products', itemId);
+    const itemRef = doc(firestore, 'users', userId, 'products', item.id);
     await updateDoc(itemRef, { isFeatured: newFeatured });
   };
 
-  const copyLink = (itemNumber: number) => {
-    navigator.clipboard.writeText(`Item #${itemNumber}`);
-    toast({ title: "Copied to clipboard!", description: `Reference "Item #${itemNumber}" in your posts.` });
-  };
+  const handleArchiveChange = async (item: Item) => {
+    const itemRef = doc(firestore, 'users', userId, 'products', item.id);
+    const newStatus = !item.isActive;
+    // If we are archiving an item, it can't be featured
+    const updateData: { isActive: boolean; isFeatured?: boolean } = { isActive: newStatus };
+    if (!newStatus) {
+      updateData.isFeatured = false;
+    }
+    await updateDoc(itemRef, updateData);
+  }
   
   if (isLoading) {
     return <p>Loading items...</p>
   }
+
+  const sortedItems = items?.sort((a, b) => a.itemNumber - b.itemNumber);
 
   return (
     <Table>
@@ -65,52 +66,24 @@ export default function ItemsTable({ userId }: { userId: string }) {
         <TableRow>
           <TableHead className="w-24">Item #</TableHead>
           <TableHead>Product</TableHead>
-          <TableHead className="w-24">Status</TableHead>
-          <TableHead className="w-24">Featured</TableHead>
-          <TableHead className="text-right w-24">Actions</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead className="text-right w-32">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {items?.map((item) => (
+        {sortedItems?.map((item) => (
           <TableRow key={item.id}>
-            <TableCell className="font-medium text-lg">
-              {item.itemNumber}
+            <TableCell className="font-bold text-lg">
+              #{item.itemNumber}
             </TableCell>
             <TableCell>
-              <div className="flex items-center gap-4">
-                <Image
-                  src={item.imageUrl || 'https://picsum.photos/seed/1/48/48'}
-                  alt={item.title}
-                  width={48}
-                  height={48}
-                  className="rounded-md object-cover"
-                  data-ai-hint={item.imageHint || 'product photo'}
-                />
-                <div>
-                  <div className="font-medium">{item.title}</div>
-                  <div className="text-sm text-muted-foreground">{item.platform}</div>
-                </div>
-              </div>
+              <div className="font-medium">{item.title}</div>
+              <div className="text-sm text-muted-foreground">{item.platform}</div>
             </TableCell>
             <TableCell>
-              <div className="flex items-center gap-2">
-                 <Switch
-                  id={`status-${item.id}`}
-                  checked={item.isActive}
-                  onCheckedChange={(checked) => handleStatusChange(item.id, checked)}
-                />
-                <Badge variant={item.isActive ? 'default' : 'secondary'}>
-                  {item.isActive ? 'Active' : 'Archived'}
-                </Badge>
-              </div>
-            </TableCell>
-            <TableCell>
-               <Switch
-                id={`featured-${item.id}`}
-                checked={item.isFeatured}
-                onCheckedChange={(checked) => handleFeatureChange(item.id, checked)}
-                disabled={!item.isActive}
-              />
+              <Badge variant={item.isFeatured ? "default" : item.isActive ? "secondary" : "outline"}>
+                {item.isFeatured ? 'Featured' : item.isActive ? 'Active' : 'Archived'}
+              </Badge>
             </TableCell>
             <TableCell className="text-right">
               <DropdownMenu>
@@ -121,9 +94,22 @@ export default function ItemsTable({ userId }: { userId: string }) {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => copyLink(item.itemNumber)}>
-                    <Copy className="mr-2 h-4 w-4" />
-                    Copy "#" reference
+                   <DropdownMenuItem onClick={() => handleFeatureChange(item)} disabled={!item.isActive && !item.isFeatured}>
+                    <Star className="mr-2 h-4 w-4" />
+                    {item.isFeatured ? 'Unfeature' : 'Feature'}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleArchiveChange(item)}>
+                    {item.isActive ? (
+                        <>
+                          <Archive className="mr-2 h-4 w-4" />
+                          Archive
+                        </>
+                    ) : (
+                        <>
+                          <ArchiveRestore className="mr-2 h-4 w-4" />
+                          Unarchive
+                        </>
+                    )}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

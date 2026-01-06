@@ -1,14 +1,34 @@
 'use client';
 
-import Link from "next/link";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useAuth, useUser } from "@/firebase";
-import { Logo } from "@/components/logo";
-import { Gem, LogOut, Settings, UserCircle } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { Skeleton } from "@/components/ui/skeleton";
+import Link from 'next/link';
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useAuth, useUser } from '@/firebase';
+import { Logo } from '@/components/logo';
+import {
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  CreditCard,
+  UserCircle,
+  Menu,
+} from 'lucide-react';
+import { useRouter, usePathname } from 'next/navigation';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 
 function UserNav() {
   const { user, isUserLoading } = useUser();
@@ -24,26 +44,38 @@ function UserNav() {
   if (isUserLoading) {
     return <Skeleton className="h-10 w-10 rounded-full" />;
   }
-  
-  const userInitial = user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || '?';
+
+  const userInitial =
+    user?.displayName?.charAt(0).toUpperCase() ||
+    user?.email?.charAt(0).toUpperCase() ||
+    '?';
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-          <Avatar className="h-10 w-10">
-            <AvatarImage src={user?.photoURL || ''} alt={`@${user?.displayName || 'user'}`} />
+        <div className="flex items-center gap-3 cursor-pointer">
+           <Avatar className="h-9 w-9">
+            <AvatarImage
+              src={user?.photoURL || ''}
+              alt={`@${user?.displayName || 'user'}`}
+            />
             <AvatarFallback>{userInitial}</AvatarFallback>
           </Avatar>
-        </Button>
+           <div className="hidden md:flex flex-col">
+              <span className="text-sm font-medium">{user?.displayName || 'User'}</span>
+              <span className="text-xs text-muted-foreground">{user?.email}</span>
+           </div>
+        </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{user?.displayName || 'User'}</p>
+            <p className="text-sm font-medium leading-none">
+              {user?.displayName || 'User'}
+            </p>
             <p className="text-xs leading-none text-muted-foreground">
               {/* This should be dynamic based on user plan */}
-              Free Plan 
+              Free Plan
             </p>
           </div>
         </DropdownMenuLabel>
@@ -51,10 +83,6 @@ function UserNav() {
         <DropdownMenuItem onClick={() => router.push(`/${user?.displayName}`)}>
           <UserCircle className="mr-2 h-4 w-4" />
           <span>Public Profile</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem>
-           <Gem className="mr-2 h-4 w-4" />
-          <span>Upgrade to Pro</span>
         </DropdownMenuItem>
         <DropdownMenuItem>
           <Settings className="mr-2 h-4 w-4" />
@@ -70,29 +98,94 @@ function UserNav() {
   );
 }
 
+const NavLink = ({ href, children }: { href: string; children: React.ReactNode }) => {
+  const pathname = usePathname();
+  const isActive = pathname === href;
+  return (
+    <Link
+      href={href}
+      className={cn(
+        'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+        isActive && 'bg-muted text-primary'
+      )}
+    >
+      {children}
+    </Link>
+  );
+};
+
+
+function MainNav() {
+    return (
+        <nav className="grid items-start gap-2 text-sm font-medium">
+            <NavLink href="/dashboard">
+              <LayoutDashboard className="h-4 w-4" />
+              Dashboard
+            </NavLink>
+            <NavLink href="/settings">
+              <Settings className="h-4 w-4" />
+              Settings
+            </NavLink>
+            <NavLink href="/billing">
+              <CreditCard className="h-4 w-4" />
+              Billing
+            </NavLink>
+        </nav>
+    );
+}
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen w-full flex-col">
-      <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 z-50">
-        <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6">
-          <Link href="/dashboard" className="flex items-center gap-2 text-lg font-semibold md:text-base">
-            <Logo className="h-6 w-6" />
-            <span className="sr-only">LinkItem</span>
-          </Link>
-          <Link href="/dashboard" className="text-foreground transition-colors hover:text-foreground">
-            Dashboard
-          </Link>
-        </nav>
-        <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
-          <div className="ml-auto flex-1 sm:flex-initial">
-             {/* Can add a search bar here later */}
+    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
+      <div className="hidden border-r bg-card md:block">
+        <div className="flex h-full max-h-screen flex-col gap-2">
+          <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+            <Link href="/" className="flex items-center gap-2 font-semibold">
+              <Logo className="h-6 w-6" />
+              <span className="">LinkItem</span>
+            </Link>
           </div>
-          <UserNav />
+          <div className="flex-1 py-4">
+            <MainNav />
+          </div>
+          <div className="mt-auto p-4 border-t">
+            <UserNav />
+          </div>
         </div>
-      </header>
-      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-        {children}
-      </main>
+      </div>
+      <div className="flex flex-col">
+        <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6 md:hidden">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="shrink-0 md:hidden"
+              >
+                <Menu className="h-5 w-5" />
+                <span className="sr-only">Toggle navigation menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="flex flex-col">
+              <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+                 <Link href="/" className="flex items-center gap-2 font-semibold">
+                    <Logo className="h-6 w-6" />
+                    <span className="">LinkItem</span>
+                </Link>
+              </div>
+              <MainNav />
+              <div className="mt-auto p-4 border-t">
+                <UserNav />
+              </div>
+            </SheetContent>
+          </Sheet>
+           <div className="flex-1 text-center font-semibold">Dashboard</div>
+            <div className='w-8'></div>
+        </header>
+        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

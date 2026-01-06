@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, ShoppingCart } from "lucide-react";
+import { Loader2, ShoppingCart, Copy } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { collection, getDocs } from 'firebase/firestore';
@@ -14,12 +14,20 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '../ui/card';
 import { Skeleton } from '../ui/skeleton';
 import { db } from '@/firebase/client';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '../ui/dialog';
+
+type NewItemInfo = {
+  itemNumber: number;
+  title: string;
+};
+
 
 export default function AddItemForm({ userId }: { userId: string }) {
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [fetchedDetails, setFetchedDetails] = useState<Partial<AddItemFormFetchedDetails> | null>(null);
   const { toast } = useToast();
+  const [newItemInfo, setNewItemInfo] = useState<NewItemInfo | null>(null);
 
   const handleFetchDetails = async () => {
     if (!url) {
@@ -69,6 +77,12 @@ export default function AddItemForm({ userId }: { userId: string }) {
       setIsLoading(false);
     }
   };
+  
+  const resetForm = () => {
+    setUrl('');
+    setFetchedDetails(null);
+    setIsLoading(false);
+  };
 
   const handleConfirm = async () => {
     if (!fetchedDetails || !userId || !fetchedDetails.productTitle) return;
@@ -98,21 +112,22 @@ export default function AddItemForm({ userId }: { userId: string }) {
     
     addDocumentNonBlocking(itemsRef, newItem);
 
-    toast({
-      title: "Item Added!",
-      description: `Item #${newItemNumber} has been added to your list.`,
-    });
+    // Set info for dialog and reset form fields
+    setNewItemInfo({ itemNumber: newItemNumber, title: newItem.title });
+    resetForm();
+  };
 
-    // Reset form
-    setUrl('');
-    setFetchedDetails(null);
+  const handleCloseDialog = () => {
+    setNewItemInfo(null);
+  };
+
+  const handleCopyItemNumber = () => {
+    if (newItemInfo) {
+        navigator.clipboard.writeText(String(newItemInfo.itemNumber));
+        toast({ title: `Copied #${newItemInfo.itemNumber} to clipboard!` });
+    }
   };
   
-  const resetForm = () => {
-    setUrl('');
-    setFetchedDetails(null);
-    setIsLoading(false);
-  };
 
   return (
     <div className="space-y-4">
@@ -177,6 +192,32 @@ export default function AddItemForm({ userId }: { userId: string }) {
           </div>
         </div>
       )}
+
+      <Dialog open={!!newItemInfo} onOpenChange={(isOpen) => !isOpen && handleCloseDialog()}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Item Added Successfully!</DialogTitle>
+                <DialogDescription>
+                    Your new item is now live. You can copy the item number to use in your posts.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+                <p className="text-sm text-muted-foreground">Item Number</p>
+                <p className="text-2xl font-bold">#{newItemInfo?.itemNumber}</p>
+                <p className="text-sm text-muted-foreground truncate">{newItemInfo?.title}</p>
+            </div>
+            <DialogFooter className="sm:justify-between gap-2">
+                 <Button onClick={handleCopyItemNumber} variant="outline" className="w-full sm:w-auto">
+                    <Copy className="mr-2 h-4 w-4" />
+                    Copy #
+                </Button>
+                <Button onClick={handleCloseDialog} className="w-full sm:w-auto">
+                    Done
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }

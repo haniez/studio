@@ -24,6 +24,7 @@ import {
   CreditCard,
   UserCircle,
   Menu,
+  ShoppingCart,
 } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -122,9 +123,9 @@ function MainNav() {
               <LayoutDashboard className="h-4 w-4" />
               Dashboard
             </NavLink>
-            <NavLink href="/settings">
-              <Settings className="h-4 w-4" />
-              Settings
+            <NavLink href="/products">
+              <ShoppingCart className="h-4 w-4" />
+              Products
             </NavLink>
             <NavLink href="/billing">
               <CreditCard className="h-4 w-4" />

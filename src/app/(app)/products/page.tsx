@@ -4,7 +4,6 @@ import { useState } from 'react';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -48,27 +47,19 @@ export default function ProductsPage() {
         </CardContent>
       </Card>
       
-       <Card>
-        <CardHeader>
-          <CardTitle>Your Item List</CardTitle>
-          <CardDescription>
-            Manage item numbers and links. You can activate, archive, and feature items.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-           <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <Input
-                type="search"
-                placeholder="Search by item # or product name..."
-                className="w-full pl-10"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-          <ItemsTable userId={user.uid} searchTerm={debouncedSearchTerm} />
-        </CardContent>
-      </Card>
+      <div className="space-y-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Input
+            type="search"
+            placeholder="Search by item #, product name, or platform..."
+            className="w-full pl-10"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+        <ItemsTable userId={user.uid} searchTerm={debouncedSearchTerm} />
+      </div>
     </div>
   );
 }

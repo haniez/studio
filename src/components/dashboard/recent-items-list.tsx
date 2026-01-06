@@ -56,7 +56,7 @@ export default function RecentItemsList({ userId }: { userId: string }) {
                 <TableRow>
                 <TableHead className="w-24">Item #</TableHead>
                 <TableHead>Product</TableHead>
-                <TableHead className="text-right">Status</TableHead>
+                <TableHead className="text-right hidden sm:table-cell">Status</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -66,10 +66,10 @@ export default function RecentItemsList({ userId }: { userId: string }) {
                     #{item.itemNumber}
                     </TableCell>
                     <TableCell>
-                    <div className="font-medium truncate max-w-xs">{item.title}</div>
+                    <div className="font-medium truncate max-w-[150px] sm:max-w-xs">{item.title}</div>
                     <div className="text-sm text-muted-foreground">{item.platform}</div>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right hidden sm:table-cell">
                     <Badge variant={item.isFeatured ? "default" : item.isActive ? "secondary" : "outline"}>
                         {item.isFeatured ? 'Featured' : item.isActive ? 'Active' : 'Archived'}
                     </Badge>

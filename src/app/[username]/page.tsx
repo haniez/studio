@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button';
 function FeaturedItemButton({ item }: { item: Item }) {
   const ctaLabel = `Buy from ${item.platform}`;
   return (
-    <Button asChild variant="outline" className="justify-start">
+    <Button asChild variant="outline" className="justify-start w-full sm:w-auto">
         <a href={item.finalUrl} target="_blank" rel="noopener noreferrer">
             <span className="font-semibold mr-2">#{item.itemNumber}</span>
             <span className="truncate text-muted-foreground">{ctaLabel}</span>
@@ -75,7 +75,7 @@ function ProfileHeaderSkeleton() {
 
 function ItemsGridSkeleton() {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
       {Array.from({ length: 4 }).map((_, i) => (
         <Card key={i}>
           <CardContent className="p-0">
@@ -220,7 +220,7 @@ export default function UserPublicPage() {
               <div className="space-y-4">
                   <h2 className="text-xl font-bold">Search Results</h2>
                   {searchResults.length > 0 ? (
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                           {searchResults.map(item => <ItemCard key={item.id} item={item} />)}
                       </div>
                   ) : (
@@ -235,7 +235,7 @@ export default function UserPublicPage() {
                 {featuredItems.length > 0 && (
                   <div className="space-y-4">
                     <h2 className="text-xl font-bold flex items-center gap-2"><Star className="text-yellow-500" /> Featured Items</h2>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                       {featuredItems.map(item => <FeaturedItemButton key={item.id} item={item} />)}
                     </div>
                   </div>

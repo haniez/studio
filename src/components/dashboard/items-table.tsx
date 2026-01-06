@@ -85,8 +85,8 @@ export default function ItemsTable({ userId }: { userId: string }) {
         <TableRow>
           <TableHead className="w-24">Item #</TableHead>
           <TableHead>Item</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead className="text-right w-32">Actions</TableHead>
+          <TableHead className="hidden sm:table-cell">Status</TableHead>
+          <TableHead className="text-right w-20 sm:w-32">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -96,10 +96,10 @@ export default function ItemsTable({ userId }: { userId: string }) {
               #{item.itemNumber}
             </TableCell>
             <TableCell>
-              <div className="font-medium truncate">{item.title}</div>
+              <div className="font-medium truncate max-w-[150px] sm:max-w-xs">{item.title}</div>
               <div className="text-sm">{item.platform}</div>
             </TableCell>
-            <TableCell>
+            <TableCell className="hidden sm:table-cell">
               <Badge variant={item.isFeatured && item.isActive ? "default" : item.isActive ? "secondary" : "outline"}>
                 {item.isFeatured && item.isActive ? 'Featured' : item.isActive ? 'Active' : 'Archived'}
               </Badge>

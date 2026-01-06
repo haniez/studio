@@ -88,7 +88,7 @@ function UserNav() {
             />
             <AvatarFallback>{userInitial}</AvatarFallback>
           </Avatar>
-           <div className="hidden md:flex flex-col">
+           <div className="hidden sm:flex flex-col">
               <span className="text-sm font-medium">{user?.displayName || 'User'}</span>
               <span className="text-xs text-muted-foreground">{user?.email}</span>
            </div>

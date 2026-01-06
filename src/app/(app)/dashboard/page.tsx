@@ -8,10 +8,9 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Eye } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import Link from 'next/link';
 import RecentItemsList from '@/components/dashboard/recent-items-list';
 import { useUser } from '@/firebase/auth/use-user';
 
@@ -58,11 +57,6 @@ export default function DashboardPage() {
             <Button variant="outline" onClick={copyBioLink} disabled={!bioLink}>
               <Copy className="mr-2 h-4 w-4" /> Copy Link
             </Button>
-            <Button asChild disabled={!bioLink}>
-              <Link href={`/${username}`} target="_blank">
-                <Eye className="mr-2 h-4 w-4" /> Preview
-              </Link>
-            </Button>
           </div>
         </CardContent>
       </Card>
@@ -71,7 +65,7 @@ export default function DashboardPage() {
         <CardHeader>
           <CardTitle>Recent Items</CardTitle>
            <CardDescription>
-            A quick look at the items you&apos;ve added most recently.
+            A quick look at the items you've added most recently.
           </CardDescription>
         </CardHeader>
         <CardContent>

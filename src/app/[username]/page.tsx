@@ -1,46 +1,65 @@
-'use client';
 
-import React from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import ItemSearch from '@/components/public/item-search';
-import FeaturedItems from '@/components/public/featured-items';
-import Link from 'next/link';
-import { Logo } from '@/components/logo';
+import { notFound } from 'next/navigation';
+import { getFirestore, doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { initializeFirebase } from '@/firebase/server';
 import type { UserProfile, Item } from '@/lib/types';
+import PublicPageClient from '@/components/public/public-page-client';
 
-// This component now receives user and items as props from the server layout
-export default function UserPublicPage({ user, items }: { user: UserProfile; items: Item[] }) {
+async function getUserData(username: string) {
+    const { firestore } = initializeFirebase();
 
-  return (
-    <div className="relative flex flex-col items-center min-h-screen p-4 md:p-8 bg-muted/40">
-      <main className="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center pt-12 md:pt-16">
-        <header className="flex flex-col items-center text-center mb-8">
-          <Avatar className="w-24 h-24 mb-4 border-4 border-background shadow-sm">
-            <AvatarImage src={user.avatarUrl} alt={user.username} />
-            <AvatarFallback>
-              {user.username.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          <h1 className="text-2xl font-bold">@{user.username}</h1>
-        </header>
+    const usernameRef = doc(firestore, 'usernames', username.toLowerCase());
+    const usernameSnap = await getDoc(usernameRef);
 
-        <div className="w-full p-4 md:p-6 rounded-lg bg-card shadow-sm border">
-          <ItemSearch items={items} />
-        </div>
+    if (!usernameSnap.exists()) {
+        return null;
+    }
 
-        <FeaturedItems items={items} />
-      </main>
-      
-      <footer className="w-full max-w-2xl mx-auto text-center py-4">
-        {user.planId === 'free' && (
-            <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                Powered by 
-                <Link href="/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-semibold text-foreground">
-                    <Logo className="h-4" />LinkItem
-                </Link>
-            </div>
-        )}
-      </footer>
-    </div>
-  );
+    const { uid } = usernameSnap.data() as { uid: string };
+    const userRef = doc(firestore, 'users', uid);
+    const userSnap = await getDoc(userRef);
+
+    if (!userSnap.exists()) {
+        return null;
+    }
+    
+    const user = { id: userSnap.id, ...userSnap.data() } as UserProfile;
+
+    const itemsRef = collection(firestore, `users/${uid}/products`);
+    const itemsQuery = query(itemsRef, where('isActive', '==', true));
+    const itemsSnapshot = await getDocs(itemsQuery);
+    
+    const items = itemsSnapshot.docs.map(doc => {
+        const data = doc.data();
+        // Ensure all fields are serializable
+        return {
+            id: doc.id,
+            sellerId: data.sellerId,
+            itemNumber: data.itemNumber,
+            title: data.title,
+            finalUrl: data.finalUrl,
+            platform: data.platform,
+            isActive: data.isActive,
+            isFeatured: data.isFeatured,
+            imageUrl: data.imageUrl || null,
+            imageHint: data.imageHint || '',
+            clickThroughRate: data.clickThroughRate || undefined,
+            ctaLabel: data.ctaLabel,
+            caption: data.caption || ''
+        } as Item;
+    });
+
+    return { user, items };
+}
+
+// This is now a Server Component that fetches data
+export default async function UserPublicPage({ params }: { params: { username: string } }) {
+  const data = await getUserData(params.username);
+
+  if (!data) {
+    notFound();
+  }
+
+  // Pass the fetched data to the Client Component
+  return <PublicPageClient user={data.user} items={data.items} />;
 }

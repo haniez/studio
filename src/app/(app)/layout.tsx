@@ -217,7 +217,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                       <span className="">LinkItem</span>
                   </Link>
                 </div>
-                 <div className="flex-1 py-4">
+                 <div className="flex-1 py-4 px-2">
                   <MainNav />
                 </div>
                 <div className="mt-auto p-4 border-t">

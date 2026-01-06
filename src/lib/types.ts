@@ -35,6 +35,7 @@ export type UserProfile = {
   planId: UserPlanId;
   stripeCustomerId?: string;
   avatarUrl?: string;
+  bio?: string;
 };
 
 export type EventLog = {
@@ -78,3 +79,5 @@ export const ExtractProductDetailsOutputSchema = z.object({
 export type ExtractProductDetailsOutput = z.infer<
   typeof ExtractProductDetailsOutputSchema
 >;
+
+    

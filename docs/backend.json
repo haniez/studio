@@ -23,6 +23,15 @@
           "type": "string",
           "description": "The user's display name or full name."
         },
+        "bio": {
+          "type": "string",
+          "description": "A short bio for the user's public profile."
+        },
+        "avatarUrl": {
+            "type": "string",
+            "description": "URL for the user's profile picture.",
+            "format": "uri"
+        },
         "planId": {
           "type": "string",
           "description": "Reference to the user's current plan. (Relationship: UserProfile 1:1 Plan)"
@@ -282,5 +291,9 @@
       }
     ],
     "reasoning": "The Firestore structure is designed to support the core features of the LinkItem app, focusing on simplicity, security, and scalability. The structure emphasizes authorization independence, clarity, and adherence to Firestore best practices. User-owned data is stored under `/users/{userId}`, ensuring clear ownership and simplified security rules. Product data is stored in a subcollection under the user, facilitating easy management and retrieval of products associated with a specific seller.\n\nAuthorization Independence is achieved by denormalizing the `sellerId` into the `/users/{userId}/products/{productId}` collection. This eliminates the need for `get()` calls to the parent `users` document in security rules, ensuring atomic operations.\n\nThe structure supports required QAPs (Queries and Permissions) through structural segregation:\n\n1.  Private data (user profiles) is stored in `/users/{userId}`, allowing for secure access based on the user's UID.\n2.  Product data is stored under `/users/{userId}/products/{productId}`, enabling secure listing of products owned by a specific user using path-based rules (`request.auth.uid == userId`).\n3.  The use of item numbers as document IDs within the `products` subcollection ensures unique identification of products per seller and supports efficient retrieval based on item number.  The frontend can directly query for a specific product using the known `userId` and the searched `itemNumber`, and security rules can easily validate that the user has access to modify or view the product."
+  },
+  "storage": {
+    "rules": "rules_version = '2';\nservice firebase.storage {\n  match /b/{bucket}/o {\n    // Allow public read access to all files\n    match /{allPaths=**} {\n      allow read;\n    }\n\n    // Allow authenticated users to write to an `avatars` directory in a user-specific folder.\n    // This rule is designed for user profile pictures.\n    // - The user must be authenticated (`request.auth != null`).\n    // - The uploaded file's path must start with `avatars/` followed by the user's UID.\n    // - The file size must be less than 2MB.\n    // - The file's content type must be an image (JPEG or PNG).\n    match /avatars/{userId}/{fileName} {\n      allow write: if request.auth != null\n                   && request.auth.uid == userId\n                   && request.resource.size < 2 * 1024 * 1024\n                   && request.resource.contentType.matches('image/(jpeg|png)');\n    }\n  }\n}\n"
   }
 }
+    

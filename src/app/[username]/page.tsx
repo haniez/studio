@@ -7,11 +7,10 @@ import FeaturedItems from '@/components/public/featured-items';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { useFirestore } from '@/firebase';
-import type { UserProfile } from '@/lib/types';
+import type { UserProfile, Item } from '@/lib/types';
 import { useState, useEffect } from 'react';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Item } from '@/lib/types';
 
 type Props = {
   params: { username: string };
@@ -100,7 +99,7 @@ export default function UserPublicPage({ params }: Props) {
           <ItemSearch items={items} />
         </div>
 
-        <FeaturedItems user={user} items={items} />
+        <FeaturedItems items={items} />
       </main>
       {user.planId === 'free' && (
         <div className="fixed bottom-4 right-4">

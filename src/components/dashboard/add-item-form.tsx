@@ -206,7 +206,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
                 <p className="text-2xl font-bold">#{newItemInfo?.itemNumber}</p>
                 <p className="text-sm text-muted-foreground truncate">{newItemInfo?.title}</p>
             </div>
-            <DialogFooter className="sm:justify-between gap-2">
+            <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between gap-2">
                  <Button onClick={handleCopyItemNumber} variant="outline" className="w-full sm:w-auto">
                     <Copy className="mr-2 h-4 w-4" />
                     Copy #

@@ -26,9 +26,9 @@ export default function ProductsPage() {
     <div className="space-y-8">
        <Card>
         <CardHeader>
-          <CardTitle>Your Items</CardTitle>
+          <CardTitle>Your Item List</CardTitle>
           <CardDescription>
-            Manage your products here. You can activate, archive, and feature items.
+            Manage item numbers and links. You can activate, archive, and feature items.
           </CardDescription>
         </CardHeader>
         <CardContent>

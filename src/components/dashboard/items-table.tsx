@@ -65,7 +65,7 @@ export default function ItemsTable({ userId }: { userId: string }) {
       <TableHeader>
         <TableRow>
           <TableHead className="w-24">Item #</TableHead>
-          <TableHead>Product</TableHead>
+          <TableHead>Item</TableHead>
           <TableHead>Status</TableHead>
           <TableHead className="text-right w-32">Actions</TableHead>
         </TableRow>

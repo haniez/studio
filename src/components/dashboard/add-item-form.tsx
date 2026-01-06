@@ -148,7 +148,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
               {fetchedDetails.imageUrl && (
                 <Image
                     src={fetchedDetails.imageUrl}
-                    alt={fetchedDetails.productTitle || 'Product'}
+                    alt={fetchedDetails.productTitle || 'Item'}
                     width={48}
                     height={48}
                     className="rounded-md border bg-muted"

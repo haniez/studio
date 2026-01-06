@@ -68,8 +68,8 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
       <CardContent className="p-4 space-y-4">
         {/* Row 1: Product Identity */}
         <div className="flex items-start gap-3">
-          <Badge variant="secondary" className="text-base font-bold">#{item.itemNumber}</Badge>
-          <p className="font-medium text-foreground leading-tight">{item.title}</p>
+          <Badge variant="secondary" className="text-base font-bold shrink-0">#{item.itemNumber}</Badge>
+          <p className="font-medium text-foreground leading-tight line-clamp-2">{item.title}</p>
         </div>
         
         {/* Row 2: Metadata */}

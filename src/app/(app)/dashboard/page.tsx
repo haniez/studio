@@ -14,6 +14,7 @@ import { Copy, Eye } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
+import RecentItemsList from '@/components/dashboard/recent-items-list';
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -22,8 +23,10 @@ export default function DashboardPage() {
   const bioLink = user?.username ? `linkitem.com/${user.username}` : '';
 
   const copyBioLink = () => {
-    navigator.clipboard.writeText(bioLink);
-    toast({ title: 'Copied to clipboard!', description: 'Your bio link has been copied.' });
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(bioLink);
+        toast({ title: 'Copied to clipboard!', description: 'Your bio link has been copied.' });
+    }
   };
 
   if (isUserLoading || !user) {
@@ -31,6 +34,7 @@ export default function DashboardPage() {
       <div className="space-y-8">
         <Skeleton className="h-28 w-full" />
         <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
@@ -69,6 +73,18 @@ export default function DashboardPage() {
         </CardHeader>
         <CardContent>
           <AddItemForm userId={user.uid} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Items</CardTitle>
+           <CardDescription>
+            A quick look at the items you&apos;ve added most recently.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <RecentItemsList userId={user.uid} />
         </CardContent>
       </Card>
     </div>

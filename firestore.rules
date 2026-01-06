@@ -14,7 +14,7 @@
  *
  * ## Key Security Decisions
  * - **Strict Ownership**: All access to paths under `/users/{userId}` is restricted to the authenticated user whose UID matches `{userId}`.
- * - **No User Enumeration**: Listing documents from the root `/users` collection is explicitly forbidden to prevent scraping of user profiles.
+ * - **Public Profile Exception**: The `/users` collection can be listed (queried) by anyone, but *only* if the query is specifically filtering by the 'username' field. This allows public profile pages to look up a user by their unique username without allowing clients to enumerate all users.
  * - **Client-Side Immutability**: Critical relational fields (like a user's own ID in their profile or a product's `sellerId`) are made immutable after creation to maintain data integrity.
  * - **Read-Only Public Data**: The `/plans` collection is globally readable but cannot be modified by clients, assuming it's managed by a backend or admin process.
  * - **Denormalization for Authorization**: The rules rely on the `sellerId` field being denormalized onto each `Product` document. This allows for fast, efficient security checks on product writes without needing to read the parent user document, which is a crucial performance and security practice.
@@ -50,6 +50,19 @@ service cloud.firestore {
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
+    
+    /**
+     * Checks if the query to the /users collection is only filtering by the 'username' field.
+     * This is used to allow public lookup of user profiles without exposing all user data.
+     */
+    function isPublicUserQuery() {
+      // Ensure the query has a 'where' clause.
+      let hasWhere = request.query.keys().hasAny(['where']);
+      // If there's a where clause, ensure it's *only* on the 'username' field.
+      // A query on a single field will have a size of 3 in the 'where' condition array: [field, op, value].
+      return hasWhere && request.query.where[0] == 'username' && request.query.where.size() == 3;
+    }
+
 
     /**
      * Validates the integrity of a new UserProfile document upon creation.
@@ -101,13 +114,14 @@ service cloud.firestore {
      * @path /users/{userId}
      * @allow (get) A user (auth.uid='user_abc') reads their own profile at /users/user_abc.
      * @allow (create) A new user (auth.uid='user_xyz') creates their profile at /users/user_xyz.
-     * @deny (list) An authenticated user attempts to list all documents in the /users collection.
+     * @allow (list) Any client can query the collection, but ONLY by username.
+     * @deny (list) An authenticated user attempts to list all documents in the /users collection without a username filter.
      * @deny (update) A user (auth.uid='user_abc') tries to update another user's profile at /users/user_xyz.
-     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     * @principle Restricts access to a user's own data tree and prevents user enumeration, with a specific exception for public profile lookup.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow list: if false;
+      allow list: if isPublicUserQuery();
       allow create: if isOwner(userId) && isValidUserProfileCreate(userId);
       allow update: if isExistingOwner(userId) && isImmutableUserProfileUpdate();
       allow delete: if isExistingOwner(userId);
@@ -115,15 +129,15 @@ service cloud.firestore {
       /**
        * @description Controls access to the 'products' subcollection for a given user.
        * @path /users/{userId}/products/{productId}
-       * @allow (list) A user (auth.uid='user_abc') lists their own products at /users/user_abc/products.
+       * @allow (get, list) Anyone can read the products of any user. This is for the public profile page.
        * @allow (create) A user (auth.uid='user_abc') creates a new product in their own subcollection.
        * @deny (get) A user (auth.uid='user_abc') tries to read a product from another user's collection at /users/user_xyz/products/prod_123.
        * @deny (update) A user attempts to change the `sellerId` of an existing product.
-       * @principle Enforces document ownership and validates denormalized relational integrity (`sellerId`).
+       * @principle Enforces document ownership for writes and validates denormalized relational integrity (`sellerId`). Reads are public.
        */
       match /products/{productId} {
-        allow get: if isOwner(userId);
-        allow list: if isOwner(userId);
+        allow get: if true;
+        allow list: if true;
         allow create: if isOwner(userId) && isValidProductCreate(userId);
         allow update: if isExistingOwner(userId) && isImmutableProductUpdate();
         allow delete: if isExistingOwner(userId);

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { notFound, useParams } from 'next/navigation';
-import { useFirestore } from '@/firebase';
+import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import {
   collection,
   query,
@@ -32,9 +32,10 @@ export default function UserPublicPage() {
       if (!firestore || !username) return;
 
       setLoading(true);
+      const usersRef = collection(firestore, 'users');
+      const q = query(usersRef, where('username', '==', username), limit(1));
+      
       try {
-        const usersRef = collection(firestore, 'users');
-        const q = query(usersRef, where('username', '==', username), limit(1));
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
@@ -49,9 +50,8 @@ export default function UserPublicPage() {
             firestore,
             `users/${userDoc.id}/products`
           );
-          const itemsSnapshot = await getDocs(
-            query(itemsRef, where('isActive', '==', true))
-          );
+          const itemsQuery = query(itemsRef, where('isActive', '==', true));
+          const itemsSnapshot = await getDocs(itemsQuery);
           const itemsData = itemsSnapshot.docs.map(
             (doc) => ({ id: doc.id, ...doc.data() } as Item)
           );
@@ -61,6 +61,13 @@ export default function UserPublicPage() {
         console.error('Error fetching user data:', error);
         setUser(null);
         setItems([]);
+        // This is a read operation, so we don't have request data,
+        // but we can still provide the path and operation type.
+        const permissionError = new FirestorePermissionError({
+            path: usersRef.path,
+            operation: 'list' 
+        });
+        errorEmitter.emit('permission-error', permissionError);
       } finally {
         setLoading(false);
       }

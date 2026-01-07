@@ -8,6 +8,7 @@ import {
   FirestoreError,
   QuerySnapshot,
   CollectionReference,
+  limit
 } from 'firebase/firestore';
 
 /** Utility type to add an 'id' field to a given type T. */

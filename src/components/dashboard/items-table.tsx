@@ -59,15 +59,15 @@ function DisabledMenuItem({ children, tooltip }: { children: React.ReactNode, to
 function ProductCard({ 
   item, 
   userId, 
-  isLocked, 
+  isLocked,
   isDeleting,
-  onDelete 
+  onDelete
 }: { 
   item: Item, 
   userId: string, 
   isLocked: boolean,
   isDeleting: boolean,
-  onDelete: () => void 
+  onDelete: () => void
 }) {
   const { toast } = useToast();
   
@@ -77,13 +77,6 @@ function ProductCard({
     await updateDoc(itemRef, { isActive: !item.isActive });
     toast({
       title: item.isActive ? "Product Archived" : "Product Activated",
-    });
-  };
-
-  const handleCopyItemNumber = () => {
-    navigator.clipboard.writeText(String(item.itemNumber));
-    toast({
-      title: "Item number copied",
     });
   };
 
@@ -137,11 +130,7 @@ function ProductCard({
         </div>
         
         {/* Row 2: Actions */}
-        <div className="flex items-center justify-between">
-            <Button variant="ghost" className="h-auto p-1 text-sm text-muted-foreground hover:bg-muted" onClick={handleCopyItemNumber}>
-                <Copy className="mr-2 h-3 w-3" />
-                Item #{item.itemNumber}
-            </Button>
+        <div className="flex items-center justify-end">
             <div className="flex items-center gap-2">
                 {isDeleting && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
                  <DropdownMenu>
@@ -174,7 +163,6 @@ function ProductCard({
 
 
 export default function ItemsTable({ userId, searchTerm, items, planId }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro' }) {
-  const FREE_PLAN_MANAGEABLE_LIMIT = 10;
   const { toast } = useToast();
   const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
   
@@ -199,9 +187,11 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
   }, [sortedItems, searchTerm]);
 
   const manageableItemNumberLimit = useMemo(() => {
+    const FREE_PLAN_MANAGEABLE_LIMIT = 10;
     if (planId !== 'free' || sortedItems.length <= FREE_PLAN_MANAGEABLE_LIMIT) {
       return Infinity; 
     }
+    // Return the itemNumber of the 10th item
     return sortedItems[FREE_PLAN_MANAGEABLE_LIMIT - 1].itemNumber;
   }, [sortedItems, planId]);
   
@@ -227,16 +217,8 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
     }
   };
 
-  if (!items) {
-    return null; // The loading state is handled by the parent page
-  }
-
-  if (items.length === 0) {
-    return (
-      <div className="text-center text-muted-foreground p-8 min-h-48 flex flex-col justify-center items-center">
-          {/* This state is handled by the AddItemForm now */}
-      </div>
-    );
+  if (items && items.length === 0 && !searchTerm) {
+    return null;
   }
   
   return (

@@ -34,7 +34,7 @@ function SearchResultCard({ item }: { item: ItemType }) {
         <div className="aspect-video relative w-full bg-muted rounded-md overflow-hidden">
              <Image
                 src={item.imageUrl || placeholderImage}
-                alt={item.productTitle}
+                alt={item.productTitle || 'Product image'}
                 fill
                 className="object-cover"
                 data-ai-hint={item.imageHint}

@@ -70,8 +70,8 @@ export default function RecentItemsList({ userId }: { userId: string }) {
                     <div className="text-sm text-muted-foreground">{item.platform}</div>
                     </TableCell>
                     <TableCell className="text-right hidden sm:table-cell">
-                    <Badge variant={item.isFeatured ? "default" : item.isActive ? "secondary" : "outline"}>
-                        {item.isFeatured ? 'Featured' : item.isActive ? 'Active' : 'Archived'}
+                    <Badge variant={item.isActive ? "secondary" : "outline"}>
+                        {item.isActive ? 'Active' : 'Archived'}
                     </Badge>
                     </TableCell>
                 </TableRow>

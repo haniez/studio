@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Star, Trash2, Archive, ArchiveRestore, MoreVertical, Copy } from "lucide-react";
+import { Trash2, Archive, ArchiveRestore, MoreVertical, Copy } from "lucide-react";
 import { Label } from "../ui/label";
 import { Card, CardContent } from "../ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
@@ -44,15 +44,12 @@ function DeleteConfirmationDialog({ onConfirm, children }: { onConfirm: () => vo
 }
 
 
-function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: Item, userId: string, onFeatureChange: (item: Item, featured: boolean) => void, planLimitReached: boolean }) {
+function ItemRow({ item, userId }: { item: Item, userId: string }) {
   const { toast } = useToast();
 
   const handleStatusChange = async (newStatus: boolean) => {
     const itemRef = doc(db, 'users', userId, 'products', item.id);
-    const updateData: { isActive: boolean; isFeatured?: boolean } = { isActive: newStatus };
-    if (!newStatus) {
-      updateData.isFeatured = false; // Un-feature when archiving
-    }
+    const updateData: { isActive: boolean } = { isActive: newStatus };
     await updateDoc(itemRef, updateData);
   };
   
@@ -83,28 +80,18 @@ function ItemRow({ item, userId, onFeatureChange, planLimitReached }: { item: It
         </div>
         
         {/* Row 2: Metadata */}
-        <p className="text-sm text-muted-foreground">{item.platform}</p>
+         <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>{item.platform}</span>
+          <Badge variant={item.isActive ? "secondary" : "outline"} className={cn(item.isActive ? 'text-green-700' : 'text-muted-foreground')}>
+            {item.isActive ? 'Active' : 'Archived'}
+          </Badge>
+        </div>
         
         <Separator />
 
         {/* Row 3: Visibility & Actions */}
-        <div className="flex items-center justify-between">
-            <Label htmlFor={`featured-${item.id}`} className={cn(
-                "flex items-center gap-2 text-sm", 
-                !item.isActive && "text-muted-foreground", 
-                (planLimitReached && !item.isFeatured) && "text-muted-foreground"
-            )}>
-                <Star className="text-yellow-500" />
-                <span>Feature</span>
-            </Label>
+        <div className="flex items-center justify-end">
              <div className="flex items-center gap-2">
-                <Switch 
-                    id={`featured-${item.id}`} 
-                    checked={item.isFeatured}
-                    onCheckedChange={(checked) => onFeatureChange(item, checked)}
-                    disabled={!item.isActive || (planLimitReached && !item.isFeatured)}
-                />
-                <Separator orientation="vertical" className="h-6" />
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                          <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -155,25 +142,6 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
   
   const { data: items, isLoading } = useCollection<Item>(itemsQuery);
   const { toast } = useToast();
-  // This should be dynamic based on the user's actual plan from their profile
-  const userPlan = 'pro'; 
-  const planLimit = userPlan === 'pro' ? 3 : 1;
-
-  const handleFeatureChange = async (item: Item, newFeatured: boolean) => {
-    const featuredCount = items?.filter(i => i.isFeatured && i.isActive).length || 0;
-
-    if (newFeatured && featuredCount >= planLimit) {
-      toast({
-        variant: "destructive",
-        title: `${userPlan === 'pro' ? 'Pro' : 'Free'} plan limit reached`,
-        description: `You can only feature up to ${planLimit} item(s).`,
-      });
-      return;
-    }
-    
-    const itemRef = doc(db, 'users', userId, 'products', item.id);
-    await updateDoc(itemRef, { isFeatured: newFeatured });
-  };
   
   const sortedAndFilteredItems = useMemo(() => {
     if (!items) return [];
@@ -189,10 +157,6 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
     });
 
     return filtered.sort((a, b) => {
-        // Featured items first
-        if (a.isFeatured && !b.isFeatured) return -1;
-        if (!a.isFeatured && b.isFeatured) return 1;
-
         // Active items before archived
         if (a.isActive && !b.isActive) return -1;
         if (!a.isActive && b.isActive) return 1;
@@ -201,8 +165,6 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
         return b.itemNumber - a.itemNumber;
     });
   }, [items, searchTerm]);
-
-  const planLimitReached = (items?.filter(i => i.isFeatured && i.isActive).length || 0) >= planLimit;
 
   if (isLoading) {
     return <div className="text-center p-8">Loading items...</div>;
@@ -237,8 +199,6 @@ export default function ItemsTable({ userId, searchTerm }: { userId: string, sea
           key={item.id} 
           item={item} 
           userId={userId} 
-          onFeatureChange={handleFeatureChange}
-          planLimitReached={planLimitReached}
         />
       ))}
     </div>

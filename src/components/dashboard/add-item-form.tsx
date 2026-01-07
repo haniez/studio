@@ -104,7 +104,6 @@ export default function AddItemForm({ userId }: { userId: string }) {
       finalUrl: fetchedDetails.finalUrl || url,
       platform: fetchedDetails.platform || 'Other',
       isActive: true,
-      isFeatured: false,
       ctaLabel: `Buy from ${fetchedDetails.platform || 'store'}`,
       imageUrl: fetchedDetails.imageUrl,
       imageHint: fetchedDetails.imageHint,

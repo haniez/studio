@@ -102,10 +102,6 @@
         "isActive": {
           "type": "boolean",
           "description": "Indicates whether the product is currently active and searchable."
-        },
-        "isFeatured": {
-          "type": "boolean",
-          "description": "Indicates whether the product is a featured item"
         }
       },
       "required": [
@@ -116,8 +112,7 @@
         "productTitle",
         "finalUrl",
         "ctaLabel",
-        "isActive",
-        "isFeatured"
+        "isActive"
       ]
     },
     "Plan": {

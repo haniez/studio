@@ -33,7 +33,7 @@ function SearchResultCard({ item }: { item: ItemType }) {
         <div className="aspect-video relative w-full bg-muted rounded-md overflow-hidden">
              <Image
                 src={item.imageUrl || placeholderImage}
-                alt={item.title}
+                alt={item.productTitle}
                 fill
                 className="object-cover"
                 data-ai-hint={item.imageHint}
@@ -41,7 +41,7 @@ function SearchResultCard({ item }: { item: ItemType }) {
         </div>
         <div className='text-center space-y-3'>
             <p className="text-2xl font-bold">Item #{item.itemNumber}</p>
-            <p className="text-muted-foreground h-10">{item.title}</p>
+            <p className="text-muted-foreground h-10">{item.productTitle}</p>
             <Button asChild size="lg" className="w-full">
             <a href={item.finalUrl} target="_blank" rel="noopener noreferrer">
                 {ctaLabel}
@@ -136,8 +136,8 @@ export default function UserPublicPage() {
   const userInitial = userProfile?.displayName?.charAt(0).toUpperCase() || '?';
 
   return (
-    <div className="container max-w-2xl mx-auto py-8 sm:py-12 px-4">
-      <div className="space-y-8">
+    <div className="container max-w-2xl mx-auto py-6 sm:py-8 px-4">
+      <div className="space-y-6">
         {isLoadingProfile ? (
           <ProfileHeaderSkeleton />
         ) : userProfile ? (
@@ -159,7 +159,7 @@ export default function UserPublicPage() {
         )}
 
         {userProfile && (
-          <div className="space-y-12">
+          <div className="space-y-8">
             <div className="text-center space-y-2">
               <h2 className="text-2xl sm:text-3xl font-bold">Enter the item number given by the seller</h2>
               <p className="text-muted-foreground">Example: 10</p>

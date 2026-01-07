@@ -90,21 +90,11 @@ function ProductCard({
   };
 
   const handleDelete = async () => {
-    if (isDeleting) return;
     const docRef = doc(db, 'users', userId, 'products', item.id);
-    try {
-      setIsDeleting(true);
-      await deleteDoc(docRef);
-    } catch (error) {
-      console.error("Error deleting product:", error);
-      toast({
-        variant: "destructive",
-        title: "Error Deleting Product",
-        description: "Could not delete the product. Please try again."
-      });
-    } finally {
-      setIsDeleting(false);
-    }
+    await deleteDoc(docRef);
+    setTimeout(() => {
+      window.location.href = "/products";
+    }, 100);
   };
 
   const ArchiveMenuItem = () => {
@@ -193,6 +183,10 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
   if (!items) {
     return <EmptyState />;
   }
+  
+  if (items.length === 0 && !searchTerm) {
+    return <EmptyState />;
+  }
 
   const sortedItems = [...items].sort((a, b) => a.itemNumber - b.itemNumber);
   
@@ -205,10 +199,6 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
           item.platform.toLowerCase().includes(lowercasedSearchTerm)
       );
   });
-
-  if (items.length === 0) {
-    return <EmptyState />;
-  }
   
   const manageableItemNumberLimit = (() => {
     const FREE_PLAN_MANAGEABLE_LIMIT = 10;

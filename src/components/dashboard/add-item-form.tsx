@@ -92,7 +92,7 @@ export default function AddItemForm({ userId }: { userId: string; }) {
     const newItem: Omit<Item, 'id'> = {
       sellerId: userId,
       itemNumber: newItemNumber,
-      productTitle: fetchedDetails.productTitle,
+      title: fetchedDetails.productTitle,
       finalUrl: fetchedDetails.finalUrl || url,
       platform: fetchedDetails.platform || 'Other',
       isActive: true,

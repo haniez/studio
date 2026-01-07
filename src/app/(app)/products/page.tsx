@@ -34,7 +34,7 @@ function ProductCard({
       <CardContent className="p-4 flex justify-between items-center">
         <div>
           <p className="font-bold">#{item.itemNumber}</p>
-          <p className="text-muted-foreground">{item.productTitle}</p>
+          <p className="text-muted-foreground">{item.title}</p>
         </div>
         <div className="flex items-center gap-2">
           {isDeleting ? (
@@ -104,7 +104,7 @@ export default function ProductsPage() {
       return products;
     }
     return products.filter((product) =>
-      product.productTitle.toLowerCase().includes(searchQuery.toLowerCase())
+      product.title.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [products, searchQuery]);
 

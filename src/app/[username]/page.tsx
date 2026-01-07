@@ -37,7 +37,7 @@ function SearchResultCard({ item }: { item: ItemType }) {
           <div className="col-span-2 space-y-3 flex flex-col justify-center">
             <div>
               <p className="text-sm text-muted-foreground">Item #{item.itemNumber}</p>
-              <p className="text-lg font-semibold leading-snug">{item.productTitle}</p>
+              <p className="text-lg font-semibold leading-snug">{item.title}</p>
             </div>
             <div className="space-y-1">
               <Button asChild size="lg" className="w-full">
@@ -52,7 +52,7 @@ function SearchResultCard({ item }: { item: ItemType }) {
             <div className="aspect-square relative w-full bg-muted rounded-md overflow-hidden">
                 <Image
                     src={item.imageUrl || placeholderImage}
-                    alt={item.productTitle || 'Product image'}
+                    alt={item.title || 'Product image'}
                     fill
                     className="object-cover"
                     data-ai-hint={item.imageHint}

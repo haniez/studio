@@ -1,10 +1,11 @@
+
 import {z} from 'genkit';
 
 export type Item = {
   id: string;
   sellerId: string;
   itemNumber: number;
-  productTitle: string;
+  title: string;
   finalUrl: string;
   platform: 'Shopee' | 'Lazada' | 'TikTok Shop' | 'Other';
   isActive: boolean;

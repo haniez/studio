@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -66,7 +67,7 @@ export default function RecentItemsList({ userId }: { userId: string }) {
                     #{item.itemNumber}
                     </TableCell>
                     <TableCell>
-                    <div className="font-medium truncate max-w-[150px] sm:max-w-xs">{item.productTitle}</div>
+                    <div className="font-medium truncate max-w-[150px] sm:max-w-xs">{item.title}</div>
                     <div className="text-sm text-muted-foreground">{item.platform}</div>
                     </TableCell>
                     <TableCell className="text-right hidden sm:table-cell">

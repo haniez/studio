@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -125,6 +126,8 @@ export default function ProductsPage() {
           Add and manage your item numbers and affiliate links.
         </p>
       </div>
+
+      <AddItemForm userId={user?.uid!} />
       
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -136,8 +139,6 @@ export default function ProductsPage() {
           onChange={(e) => setSearchQuery(e.target.value)}
         />
       </div>
-
-      <AddItemForm userId={user?.uid!} />
 
       <div className="space-y-4">
         {filteredProducts.length > 0 ? (

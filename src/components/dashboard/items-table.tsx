@@ -14,6 +14,7 @@ import { Card, CardContent } from "../ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useRouter } from "next/navigation";
 
 function EmptyState() {
   return (
@@ -79,6 +80,7 @@ function ProductCard({
 }) {
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
+  const router = useRouter();
   
   const handleStatusChange = async () => {
     if (isLocked) return;
@@ -90,11 +92,20 @@ function ProductCard({
   };
 
   const handleDelete = async () => {
-    const docRef = doc(db, 'users', userId, 'products', item.id);
-    await deleteDoc(docRef);
-    setTimeout(() => {
-      window.location.href = "/products";
-    }, 100);
+    setIsDeleting(true);
+    try {
+      const docRef = doc(db, 'users', userId, 'products', item.id);
+      await deleteDoc(docRef);
+      router.replace("/products");
+    } catch (error) {
+       console.error("Error deleting document: ", error);
+       toast({
+         variant: 'destructive',
+         title: 'Error deleting product',
+         description: 'An unexpected error occurred. Please try again.',
+       });
+       setIsDeleting(false);
+    }
   };
 
   const ArchiveMenuItem = () => {
@@ -163,7 +174,7 @@ function ProductCard({
                         <DeleteConfirmationDialog onConfirm={handleDelete}>
                              <div className={cn(
                                 "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors text-destructive focus:bg-accent focus:text-accent-foreground",
-                                isLocked && "opacity-50 cursor-not-allowed"
+                                (isLocked || isDeleting) && "opacity-50 cursor-not-allowed"
                                 )}>
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 <span>Delete</span>

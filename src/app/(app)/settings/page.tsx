@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -16,7 +15,7 @@ import { useUser } from '@/firebase/auth/use-user';
 import { useDebounce } from '@/hooks/use-debounce';
 import { doc, getDoc, writeBatch } from 'firebase/firestore';
 import { db } from '@/firebase/client';
-import { Loader2, Check, AlertCircle } from 'lucide-react';
+import { Loader2, Check, AlertCircle, ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { updateProfile } from 'firebase/auth';
@@ -24,11 +23,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 // --- Constants & Validation ---
 const USERNAME_REGEX = /^[a-z0-9-]{3,20}$/;
 const BIO_MAX_LENGTH = 160;
 const DISPLAY_NAME_MAX_LENGTH = 50;
+const VALID_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
 
 const UsernameStatus = {
   CHECKING: 'checking',
@@ -39,45 +41,50 @@ const UsernameStatus = {
   SAME: 'same',
 };
 
-// --- Helper Functions & Components ---
-function isUrl(string: string): boolean {
-  try {
-    new URL(string);
-    return true;
-  } catch (_) {
-    return false;
-  }
+const ImagePreviewStatus = {
+  LOADING: 'loading',
+  INVALID: 'invalid',
+  SUCCESS: 'success',
+  EMPTY: 'empty',
 }
 
+// --- Helper Components ---
 function UsernameFeedback({ status, username }: { status: string; username: string }) {
-  if (!username || status === UsernameStatus.IDLE || status === UsernameStatus.SAME) return null;
+  if (status === UsernameStatus.IDLE || status === UsernameStatus.SAME || !username) return <div className="h-5" />;
 
   switch (status) {
     case UsernameStatus.CHECKING:
-      return <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Checking availability...</p>;
+      return <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Checking...</p>;
     case UsernameStatus.AVAILABLE:
-      return <p className="text-sm text-green-600 flex items-center gap-2"><Check className="h-4 w-4" /> @{username} is available!</p>;
+      return <p className="text-sm text-green-600 flex items-center gap-2"><Check className="h-4 w-4" /> Username is available</p>;
     case UsernameStatus.UNAVAILABLE:
-      return <p className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="h-4 w-4" /> @{username} is already taken.</p>;
+      return <p className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="h-4 w-4" /> This username is already taken</p>;
     case UsernameStatus.INVALID:
       return <p className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="h-4 w-4" /> Usernames must be 3-20 characters, lowercase, with no spaces.</p>;
     default:
-      return null;
+      return <div className="h-5" />;
   }
 }
 
-function SaveFeedback({ status, message }: { status: string | null; message: string | null; }) {
-  if (!status || !message) return null;
+function ImagePreview({ url, status }: { url: string; status: string; }) {
+    if (status === ImagePreviewStatus.EMPTY) return null;
 
-  if (status === 'success') {
-    return <p className="text-sm text-green-600 flex items-center gap-2"><Check className="h-4 w-4" /> {message}</p>;
-  }
-
-  if (status === 'error') {
-    return <p className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="h-4 w-4" /> {message}</p>;
-  }
-  
-  return null;
+    return (
+        <div className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">Preview (Public Profile)</p>
+            {status === ImagePreviewStatus.LOADING && <p className="text-sm text-muted-foreground">Loading image preview...</p>}
+            {status === ImagePreviewStatus.INVALID && <p className="text-sm text-destructive">This link doesn’t point to an image.</p>}
+            {status === ImagePreviewStatus.SUCCESS && (
+                 <div className="flex items-center gap-4">
+                    <Avatar className="h-16 w-16">
+                        <AvatarImage src={url} alt="Avatar Preview" />
+                        <AvatarFallback><Loader2 className="h-6 w-6 animate-spin" /></AvatarFallback>
+                    </Avatar>
+                     <p className="text-sm text-green-600">Image loaded successfully</p>
+                </div>
+            )}
+        </div>
+    );
 }
 
 // --- Main Component ---
@@ -93,9 +100,10 @@ export default function SettingsPage() {
 
   // Async & feedback state
   const [isSaving, setIsSaving] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<{ status: 'success' | 'error', message: string } | null>(null);
   const [usernameStatus, setUsernameStatus] = useState(UsernameStatus.IDLE);
+  const [imagePreviewStatus, setImagePreviewStatus] = useState(ImagePreviewStatus.EMPTY);
   const debouncedUsername = useDebounce(username, 500);
+  const debouncedAvatarUrl = useDebounce(avatarUrl, 700);
 
   // Populate form when user data loads
   useEffect(() => {
@@ -143,12 +151,29 @@ export default function SettingsPage() {
     checkUsername(debouncedUsername);
   }, [debouncedUsername, checkUsername]);
   
-  // Clear save feedback on new changes
-  useEffect(() => {
-    if (isDirty) {
-      setSaveStatus(null);
+  // Validate image URL and show preview
+  const checkImage = (url: string) => {
+    if (!url) {
+      setImagePreviewStatus(ImagePreviewStatus.EMPTY);
+      return;
     }
-  }, [isDirty]);
+
+    const isValidExtension = VALID_IMAGE_EXTENSIONS.some(ext => url.toLowerCase().endsWith(ext));
+    if (!isValidExtension) {
+      setImagePreviewStatus(ImagePreviewStatus.INVALID);
+      return;
+    }
+    
+    setImagePreviewStatus(ImagePreviewStatus.LOADING);
+    const img = new Image();
+    img.src = url;
+    img.onload = () => setImagePreviewStatus(ImagePreviewStatus.SUCCESS);
+    img.onerror = () => setImagePreviewStatus(ImagePreviewStatus.INVALID);
+  };
+  
+  useEffect(() => {
+    checkImage(debouncedAvatarUrl);
+  }, [debouncedAvatarUrl]);
 
 
   const handleSave = async () => {
@@ -156,16 +181,20 @@ export default function SettingsPage() {
 
     const isUsernameChanged = username !== userProfile.username;
     if (!username) {
-        toast({ variant: 'destructive', title: 'Username cannot be empty.' });
+        toast({ variant: 'destructive', title: 'Please fix the highlighted fields before saving', description: 'Username cannot be empty.' });
         return;
     }
     if (isUsernameChanged && usernameStatus !== UsernameStatus.AVAILABLE) {
-      toast({ variant: 'destructive', title: 'Please choose an available and valid username.' });
+      toast({ variant: 'destructive', title: 'Please fix the highlighted fields before saving', description: 'Please choose an available and valid username.' });
+      return;
+    }
+    if (avatarUrl && imagePreviewStatus === ImagePreviewStatus.INVALID) {
+      toast({ variant: 'destructive', title: 'Please enter a valid image link', description: 'Image link must end with .jpg, .png, or .webp' });
       return;
     }
 
+
     setIsSaving(true);
-    setSaveStatus(null);
     try {
       const batch = writeBatch(db);
       const userRef = doc(db, 'users', user.uid);
@@ -204,15 +233,15 @@ export default function SettingsPage() {
 
       await batch.commit();
 
-      if (Object.keys(authProfileUpdates).length > 0 && db.app.options.auth?.currentUser) {
-        await updateProfile(db.app.options.auth.currentUser, authProfileUpdates);
+      if (Object.keys(authProfileUpdates).length > 0 && user) {
+        await updateProfile(user, authProfileUpdates);
       }
       
-      setSaveStatus({ status: 'success', message: 'Settings saved successfully!' });
+      toast({ title: 'Profile updated successfully' });
 
     } catch (error: any) {
       console.error("Error updating profile:", error);
-      setSaveStatus({ status: 'error', message: error.message || 'An unexpected error occurred.' });
+      toast({ variant: 'destructive', title: 'An unexpected error occurred.', description: error.message });
     } finally {
       setIsSaving(false);
     }
@@ -220,118 +249,114 @@ export default function SettingsPage() {
 
   if (isUserLoading || !userProfile) {
     return (
-      <div className="max-w-2xl mx-auto p-4 md:p-0">
+      <div className="max-w-2xl mx-auto p-4 sm:p-0">
         <Skeleton className="h-96 w-full" />
       </div>
     );
   }
   
-  const isValidAvatarUrl = isUrl(avatarUrl);
   const canSave = isDirty && !isSaving && (usernameStatus === UsernameStatus.AVAILABLE || usernameStatus === UsernameStatus.SAME);
+  const bioLength = bio.length;
+  const isNearBioLimit = bioLength > BIO_MAX_LENGTH - 20;
 
   return (
-    <div className="max-w-2xl mx-auto p-4 md:p-0">
-        <Card>
+    <div className="max-w-2xl mx-auto pb-8">
+        <Card className="overflow-hidden">
             <CardHeader>
                 <CardTitle>Public Profile Settings</CardTitle>
-                <CardDescription>This information will be displayed on your public page.</CardDescription>
+                <CardDescription>This information will be visible on your public profile.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-8">
+            <CardContent className="space-y-8 p-4 sm:p-6">
 
                 {/* --- Profile Information Section --- */}
                 <div className="space-y-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="avatarUrl">Profile Image URL</Label>
-                        <Input
-                            id="avatarUrl"
-                            type="url"
-                            placeholder="https://your-image-url.com/image.png"
-                            value={avatarUrl}
-                            onChange={(e) => setAvatarUrl(e.target.value)}
-                        />
-                         <div className="text-sm text-muted-foreground bg-secondary/50 p-3 rounded-md border">
-                          <p className="font-semibold mb-2">How to upload an image:</p>
-                          <ol className="list-decimal list-inside space-y-1">
-                            <li>Go to <a href="https://postimages.org" target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">postimages.org</a></li>
-                            <li>Upload your image</li>
-                            <li>Copy the <span className="font-semibold">Direct Link</span></li>
-                            <li>Paste it here</li>
-                          </ol>
-                        </div>
+                    <Label htmlFor="avatarUrl">Profile Image</Label>
+                    <p className="text-sm text-muted-foreground">Paste a direct image link (JPG, PNG, or WEBP).</p>
+                    <Input
+                        id="avatarUrl"
+                        type="url"
+                        placeholder="https://example.com/my-profile-photo.jpg"
+                        value={avatarUrl}
+                        onChange={(e) => setAvatarUrl(e.target.value)}
+                        className={cn(imagePreviewStatus === ImagePreviewStatus.INVALID && 'border-destructive focus-visible:ring-destructive')}
+                    />
+                     <div className="text-sm text-muted-foreground bg-secondary/50 p-3 rounded-md border space-y-3">
+                      <p className="font-semibold">How to add your image:</p>
+                      <ol className="list-decimal list-inside space-y-1">
+                        <li>Upload your image to an image hosting site</li>
+                        <li>Copy the direct image link</li>
+                        <li>Paste the link above</li>
+                      </ol>
+                       <div className="flex flex-wrap gap-2 pt-1">
+                         <Button size="sm" variant="outline" asChild>
+                            <a href="https://postimages.org" target="_blank" rel="noopener noreferrer">Postimages <ExternalLink className="ml-1.5 h-3 w-3" /></a>
+                         </Button>
+                          <Button size="sm" variant="outline" asChild>
+                            <a href="https://imgur.com/upload" target="_blank" rel="noopener noreferrer">Imgur <ExternalLink className="ml-1.5 h-3 w-3" /></a>
+                         </Button>
+                       </div>
                     </div>
-
-                    {avatarUrl && isValidAvatarUrl && (
-                        <div className="flex items-center gap-4">
-                             <Avatar className="h-16 w-16">
-                                <AvatarImage src={avatarUrl} alt="Avatar Preview" />
-                                <AvatarFallback>{displayName?.charAt(0).toUpperCase() || username?.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
-                            </Avatar>
-                            <p className="text-sm text-muted-foreground">This is how your profile image will appear.</p>
-                        </div>
-                    )}
+                     <ImagePreview url={debouncedAvatarUrl} status={imagePreviewStatus} />
                 </div>
                 
-                <div className="space-y-4">
+                <Separator />
+                
+                <div className="space-y-6">
                     <div className="space-y-2">
                         <Label htmlFor="displayName">Display Name</Label>
+                        <p className="text-sm text-muted-foreground">This name will be shown on your public profile.</p>
                         <Input
                             id="displayName"
                             value={displayName}
                             onChange={(e) => setDisplayName(e.target.value)}
                             maxLength={DISPLAY_NAME_MAX_LENGTH}
-                            placeholder="Your display name"
+                            placeholder="Your name or brand"
                         />
                     </div>
 
                     <div className="space-y-2">
                         <Label htmlFor="bio">Bio</Label>
+                         <p className="text-sm text-muted-foreground">Tell people who you are in one short sentence.</p>
                         <Textarea
                             id="bio"
                             value={bio}
                             onChange={(e) => setBio(e.target.value)}
                             maxLength={BIO_MAX_LENGTH}
-                            placeholder="A short description about you or your products."
+                            placeholder="Prompt engineer • Sharing AI tools & workflows 🚀"
                         />
-                        <p className="text-sm text-muted-foreground text-right">{bio.length} / {BIO_MAX_LENGTH}</p>
+                        <div className="text-sm text-muted-foreground flex justify-between">
+                            {isNearBioLimit ? <span className="text-yellow-600">You’re almost at the character limit.</span> : <span />}
+                            <span>{bioLength} / {BIO_MAX_LENGTH} characters</span>
+                        </div>
                     </div>
                 </div>
 
                 <Separator />
                 
                 {/* --- Username Section --- */}
-                <div className="space-y-4">
-                    <div className="space-y-2">
-                         <Label htmlFor="username">Public Username</Label>
-                         <div className="flex items-center gap-2">
-                            <span className="text-muted-foreground text-sm">
-                                linkitem.com/
-                            </span>
-                            <Input
-                                id="username"
-                                className="flex-1"
-                                value={username}
-                                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                                autoComplete="off"
-                            />
-                        </div>
-                         <UsernameFeedback status={usernameStatus} username={debouncedUsername} />
+                <div className="space-y-2">
+                     <Label htmlFor="username">Public Username</Label>
+                     <p className="text-sm text-muted-foreground">This will be part of your public profile link.</p>
+                     <div className="flex items-center gap-2 rounded-md border border-input has-[:disabled]:opacity-50 has-[:disabled]:cursor-not-allowed has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 pl-3">
+                        <span className="text-muted-foreground text-sm">
+                            linkitem.com/
+                        </span>
+                        <Input
+                            id="username"
+                            className="flex-1 border-0 h-9 px-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                            value={username}
+                            onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+                            autoComplete="off"
+                            placeholder="yourname"
+                        />
                     </div>
+                     <UsernameFeedback status={usernameStatus} username={debouncedUsername} />
                 </div>
-
-                <Separator />
-                
-                {/* --- Save Section --- */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <Button onClick={handleSave} disabled={!canSave} className="w-full sm:w-auto">
-                        {isSaving ? <><Loader2 className="animate-spin mr-2" /> Saving...</> : 'Save changes'}
-                    </Button>
-                    <div className="h-5">
-                       <SaveFeedback status={saveStatus?.status || null} message={saveStatus?.message || null} />
-                    </div>
-                </div>
-
             </CardContent>
         </Card>
+         <Button onClick={handleSave} disabled={!canSave} className="w-full mt-6" size="lg">
+            {isSaving ? <><Loader2 className="animate-spin mr-2" /> Saving...</> : 'Save Profile'}
+        </Button>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from "react";
@@ -6,15 +7,13 @@ import { db } from "@/firebase/client";
 import { useToast } from '@/hooks/use-toast';
 import type { Item } from '@/lib/types';
 import { cn } from "@/lib/utils";
-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Trash2, Archive, ArchiveRestore, MoreVertical, Loader2, Lock } from "lucide-react";
+import { Trash2, Archive, ArchiveRestore, MoreVertical, Loader2, Lock, ShoppingCart } from "lucide-react";
 import { Card, CardContent } from "../ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { ShoppingCart } from "lucide-react";
 
 function EmptyState() {
   return (
@@ -181,14 +180,13 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
   
   const handleDelete = async (itemId: string, itemNumber: number) => {
     const docRef = doc(db, 'users', userId, 'products', itemId);
-    setIsDeletingId(itemId);
     try {
+      setIsDeletingId(itemId);
       await deleteDoc(docRef);
       toast({
         title: "Product Deleted",
         description: `Item #${itemNumber} has been permanently deleted.`
       });
-      // The `onSnapshot` listener in `useCollection` will handle the UI update.
     } catch (error) {
       console.error("Error deleting product:", error);
       toast({
@@ -200,22 +198,6 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
       setIsDeletingId(null);
     }
   };
-
-  if (!items) {
-    return (
-      <div className="space-y-4">
-        <Card>
-          <CardContent className="p-8">
-            <p className="text-center text-muted-foreground">Loading products...</p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (items.length === 0 && !searchTerm) {
-    return <EmptyState />;
-  }
 
   const sortedItems = [...items].sort((a, b) => a.itemNumber - b.itemNumber);
   
@@ -229,30 +211,36 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
       );
   });
 
+  if (items.length === 0 && !searchTerm) {
+    return <EmptyState />;
+  }
+
   const manageableItemNumberLimit = (() => {
     const FREE_PLAN_MANAGEABLE_LIMIT = 10;
     if (planId !== 'free' || sortedItems.length <= FREE_PLAN_MANAGEABLE_LIMIT) {
       return Infinity; 
     }
+    // This logic relies on the array being sorted by itemNumber
     return sortedItems[FREE_PLAN_MANAGEABLE_LIMIT - 1].itemNumber;
   })();
   
   return (
     <div className="space-y-4">
-      {filteredItems.map((item) => {
-        const isLocked = planId === 'free' && item.itemNumber > manageableItemNumberLimit;
-        return (
-          <ProductCard 
-            key={item.id} 
-            item={item} 
-            userId={userId}
-            isLocked={isLocked}
-            isDeleting={isDeletingId === item.id}
-            onDelete={() => handleDelete(item.id, item.itemNumber)}
-          />
-        );
-      })}
-      {searchTerm && filteredItems.length === 0 && (
+      {filteredItems.length > 0 ? (
+        filteredItems.map((item) => {
+            const isLocked = planId === 'free' && item.itemNumber > manageableItemNumberLimit;
+            return (
+              <ProductCard 
+                key={item.id} 
+                item={item} 
+                userId={userId}
+                isLocked={isLocked}
+                isDeleting={isDeletingId === item.id}
+                onDelete={() => handleDelete(item.id, item.itemNumber)}
+              />
+            );
+          })
+      ) : (
          <Card>
             <CardContent className="text-center text-muted-foreground p-8 rounded-md min-h-48 flex flex-col justify-center items-center">
                 <p className="font-medium">No products found.</p>

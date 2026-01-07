@@ -1,26 +1,27 @@
+
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import AddItemForm from '@/components/dashboard/add-item-form';
+import ItemsTable from '@/components/dashboard/items-table';
+import { useUser } from '@/firebase/auth/use-user';
+import { collection, query } from 'firebase/firestore';
+import { db } from '@/firebase/client';
+import { useCollection } from '@/firebase/firestore/use-collection';
+import type { Item } from '@/lib/types';
+import { useMemoFirebase } from '@/firebase/use-memo-firebase';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Input } from '@/components/ui/input';
+import { Search } from 'lucide-react';
+import { useDebounce } from '@/hooks/use-debounce';
 import {
   Card,
   CardHeader,
 } from '@/components/ui/card';
-import ItemsTable from '@/components/dashboard/items-table';
-import { Skeleton } from '@/components/ui/skeleton';
-import AddItemForm from '@/components/dashboard/add-item-form';
-import { useUser } from '@/firebase/auth/use-user';
-import { Input } from '@/components/ui/input';
-import { Search } from 'lucide-react';
-import { useDebounce } from '@/hooks/use-debounce';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 import { Zap } from 'lucide-react';
-import { useCollection } from '@/firebase/firestore/use-collection';
-import { collection, query } from 'firebase/firestore';
-import { db } from '@/firebase/client';
-import { Item } from '@/lib/types';
-import { useMemoFirebase } from '@/firebase/use-memo-firebase';
 
 const PLAN_LIMITS = {
   free: 10,
@@ -31,6 +32,7 @@ function PlanUsageIndicator({ planId, itemCount }: { planId: 'free' | 'pro', ite
   const limit = PLAN_LIMITS[planId];
   const isFree = planId === 'free';
   const progressValue = (itemCount / limit) * 100;
+  const isLimitReached = isFree && itemCount >= limit;
 
   return (
     <Card>
@@ -44,7 +46,7 @@ function PlanUsageIndicator({ planId, itemCount }: { planId: 'free' | 'pro', ite
             </div>
             <Progress value={progressValue} className="w-full" />
           </div>
-          {isFree && itemCount >= limit && (
+          {isLimitReached && (
             <Button asChild size="sm" className="w-full sm:w-auto shrink-0">
               <Link href="/billing">
                 <Zap className="mr-2 h-4 w-4" /> Upgrade to Pro
@@ -82,6 +84,9 @@ export default function ProductsPage() {
   
   const planId = userProfile.planId;
   const itemCount = items.length;
+  const limit = PLAN_LIMITS[planId];
+  const isLimitReached = itemCount >= limit;
+
 
   return (
     <div className="space-y-8">
@@ -94,7 +99,10 @@ export default function ProductsPage() {
       
       <PlanUsageIndicator planId={planId} itemCount={itemCount} />
 
-      <AddItemForm userId={user.uid} planId={planId} itemCount={itemCount} />
+      <AddItemForm 
+        userId={user.uid} 
+        isLocked={isLimitReached} 
+      />
       
       <div className="space-y-4">
          <div className="relative">

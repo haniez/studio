@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -5,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, ShoppingCart, Copy, Zap, Info, Plus } from "lucide-react";
+import { Loader2, ShoppingCart, Zap, Info, Plus } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { collection, getDocs, addDoc } from 'firebase/firestore';
@@ -16,19 +17,11 @@ import { Skeleton } from '../ui/skeleton';
 import { db } from '@/firebase/client';
 import { cn } from '@/lib/utils';
 
-const PLAN_LIMITS = {
-  free: 10,
-  pro: 500,
-};
-
-export default function AddItemForm({ userId, planId, itemCount }: { userId: string; planId: 'free' | 'pro', itemCount: number }) {
+export default function AddItemForm({ userId, isLocked }: { userId: string; isLocked: boolean }) {
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [fetchedDetails, setFetchedDetails] = useState<Partial<AddItemFormFetchedDetails> | null>(null);
   const { toast } = useToast();
-
-  const limit = PLAN_LIMITS[planId];
-  const isAtLimit = itemCount >= limit;
 
   const handleFetchDetails = async () => {
     if (!url) {
@@ -86,7 +79,7 @@ export default function AddItemForm({ userId, planId, itemCount }: { userId: str
   };
 
   const handleConfirm = async () => {
-    if (!fetchedDetails || !userId || !fetchedDetails.productTitle || isAtLimit) return;
+    if (!fetchedDetails || !userId || !fetchedDetails.productTitle || isLocked) return;
     
     const itemsRef = collection(db, 'users', userId, 'products');
 
@@ -118,7 +111,7 @@ export default function AddItemForm({ userId, planId, itemCount }: { userId: str
     resetForm();
   };
   
-  if (isAtLimit && planId === 'free') {
+  if (isLocked) {
     return (
        <Card className="border-dashed bg-muted/20">
          <CardContent className="p-6">

@@ -148,10 +148,9 @@ export default function SettingsPage() {
     setUsernameStatus(docSnap.exists() ? UsernameStatus.UNAVAILABLE : UsernameStatus.AVAILABLE);
   }, [userProfile]);
 
-  // // ❌ COMMENT OUT EVERYTHING LIKE THIS
-  // useEffect(() => {
-  //   checkUsername(debouncedUsername);
-  // }, [debouncedUsername, checkUsername]);
+  useEffect(() => {
+    checkUsername(debouncedUsername);
+  }, [debouncedUsername, checkUsername]);
   
   // Validate image URL and show preview
   const checkImage = (url: string) => {

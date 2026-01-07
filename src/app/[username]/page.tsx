@@ -241,7 +241,7 @@ export default function UserPublicPage() {
                         <Card key={item.id} className="bg-muted/50">
                            <CardContent className="p-4">
                              <FeaturedItemButton item={item} onSelect={handleFeatureSelect} />
-                           </Cell>
+                           </CardContent>
                         </Card>
                       ))}
                     </div>

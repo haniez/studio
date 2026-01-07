@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Loader2, ShoppingCart, Copy, Zap, Info, Plus } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { collection, getDocs, query } from 'firebase/firestore';
+import { collection, getDocs, query, addDoc } from 'firebase/firestore';
 import { extractProductDetails } from '@/ai/flows/extract-product-details';
 import imageData from '@/lib/placeholder-images.json';
 import { Card, CardContent } from '../ui/card';
@@ -16,9 +16,6 @@ import { Skeleton } from '../ui/skeleton';
 import { db } from '@/firebase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '../ui/dialog';
 import { cn } from '@/lib/utils';
-import { addDoc } from 'firebase/firestore';
-import { useCollection } from '@/firebase/firestore/use-collection';
-import { useMemoFirebase } from '@/firebase/use-memo-firebase';
 
 type NewItemInfo = {
   itemNumber: number;
@@ -30,21 +27,12 @@ const PLAN_LIMITS = {
   pro: 500,
 };
 
-export default function AddItemForm({ userId, planId, onProductAdded }: { userId: string; planId: 'free' | 'pro', onProductAdded: () => void }) {
+export default function AddItemForm({ userId, planId, onProductAdded, itemCount }: { userId: string; planId: 'free' | 'pro', onProductAdded: () => void, itemCount: number }) {
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [fetchedDetails, setFetchedDetails] = useState<Partial<AddItemFormFetchedDetails> | null>(null);
   const { toast } = useToast();
   const [newItemInfo, setNewItemInfo] = useState<NewItemInfo | null>(null);
-
-  // This hook fetches the count of items to determine if the user is at their limit.
-  // It's independent of the full item list used for display.
-  const countQuery = useMemoFirebase(() => {
-    if (!userId) return null;
-    return query(collection(db, 'users', userId, 'products'));
-  }, [userId]);
-  const { data: items, isLoading: isCountLoading } = useCollection(countQuery);
-  const itemCount = useMemo(() => items?.length || 0, [items]);
 
   const limit = PLAN_LIMITS[planId];
   const isAtLimit = itemCount >= limit;
@@ -147,10 +135,6 @@ export default function AddItemForm({ userId, planId, onProductAdded }: { userId
     }
   };
   
-  if (isCountLoading) {
-    return <Skeleton className="h-40 w-full" />;
-  }
-
   if (isAtLimit && planId === 'free') {
     return (
        <Card className="border-dashed bg-muted/20">

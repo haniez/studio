@@ -94,7 +94,7 @@ export default function ProductsPage() {
       
       <PlanUsageIndicator planId={planId} itemCount={itemCount} />
 
-      <AddItemForm userId={user.uid} planId={planId} onProductAdded={refetch} />
+      <AddItemForm userId={user.uid} planId={planId} onProductAdded={refetch} itemCount={itemCount} />
       
       <div className="space-y-4">
          <div className="relative">

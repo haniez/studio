@@ -172,10 +172,15 @@ function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, i
 export default function ItemsTable({ userId, searchTerm, items, planId }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro' }) {
   const FREE_PLAN_MANAGEABLE_LIMIT = 10;
   
-  const sortedAndFilteredItems = useMemo(() => {
+  const sortedItems = useMemo(() => {
     if (!items) return [];
+    return [...items].sort((a, b) => a.itemNumber - b.itemNumber);
+  }, [items]);
+  
+  const filteredItems = useMemo(() => {
+    if (!sortedItems) return [];
 
-    const filtered = items.filter(item => {
+    return sortedItems.filter(item => {
         if (!searchTerm) return true;
         const lowercasedSearchTerm = searchTerm.toLowerCase();
         return (
@@ -185,16 +190,14 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
         );
     });
 
-    return filtered.sort((a, b) => b.itemNumber - a.itemNumber);
-  }, [items, searchTerm]);
+  }, [sortedItems, searchTerm]);
 
   const manageableItemNumberLimit = useMemo(() => {
-    if (planId !== 'free' || items.length <= FREE_PLAN_MANAGEABLE_LIMIT) {
+    if (planId !== 'free' || sortedItems.length <= FREE_PLAN_MANAGEABLE_LIMIT) {
       return Infinity; 
     }
-    const allSortedItems = [...items].sort((a, b) => a.itemNumber - b.itemNumber);
-    return allSortedItems[FREE_PLAN_MANAGEABLE_LIMIT - 1].itemNumber;
-  }, [items, planId]);
+    return sortedItems[FREE_PLAN_MANAGEABLE_LIMIT - 1].itemNumber;
+  }, [sortedItems, planId]);
 
   if (!items) {
     return null; // The loading state is handled by the parent page
@@ -210,7 +213,7 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
   
   return (
     <div className="space-y-4">
-      {sortedAndFilteredItems.map((item) => {
+      {filteredItems.map((item) => {
         const isLocked = planId === 'free' && item.itemNumber > manageableItemNumberLimit;
         return (
           <ProductCard 
@@ -221,7 +224,7 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
           />
         );
       })}
-      {searchTerm && sortedAndFilteredItems.length === 0 && (
+      {searchTerm && filteredItems.length === 0 && (
          <Card>
             <CardContent className="text-center text-muted-foreground p-8 rounded-md min-h-48 flex flex-col justify-center items-center">
                 <p className="font-medium">No products found.</p>

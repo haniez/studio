@@ -20,7 +20,7 @@ import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { Zap } from 'lucide-react';
 import { useCollection } from '@/firebase/firestore/use-collection';
-import { collection, query, getDocsFromServer } from 'firebase/firestore';
+import { collection, query } from 'firebase/firestore';
 import { db } from '@/firebase/client';
 import { Item } from '@/lib/types';
 import { useMemoFirebase } from '@/firebase/use-memo-firebase';

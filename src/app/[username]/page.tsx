@@ -22,6 +22,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useMemoFirebase } from '@/firebase/use-memo-firebase';
+import { Separator } from '@/components/ui/separator';
 
 function SearchResultCard({ item }: { item: ItemType }) {
   const ctaLabel = `View on ${item.platform}`;
@@ -137,7 +138,7 @@ export default function UserPublicPage() {
 
   return (
     <div className="container max-w-2xl mx-auto py-6 sm:py-8 px-4">
-      <div className="space-y-6">
+      <div className="space-y-4">
         {isLoadingProfile ? (
           <ProfileHeaderSkeleton />
         ) : userProfile ? (
@@ -159,7 +160,7 @@ export default function UserPublicPage() {
         )}
 
         {userProfile && (
-          <div className="space-y-8">
+          <div className="space-y-6">
             <div className="text-center space-y-2">
               <h2 className="text-2xl sm:text-3xl font-bold">Enter the item number given by the seller</h2>
               <p className="text-muted-foreground">Example: 10</p>
@@ -171,7 +172,7 @@ export default function UserPublicPage() {
                 <Input
                     type="search"
                     placeholder="Search by item number..."
-                    className="w-full pl-10 text-lg py-7 text-center font-semibold"
+                    className="w-full pl-10 text-lg py-7 text-center font-semibold focus-visible:ring-primary focus-visible:ring-2 focus-visible:ring-offset-2"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     autoFocus
@@ -179,6 +180,8 @@ export default function UserPublicPage() {
                 </div>
                  <p className="text-xs text-muted-foreground text-center px-4">Item numbers are the fastest way to find products.</p>
             </div>
+            
+            <Separator />
 
             <div className="min-h-[200px] space-y-4">
               {isSearching ? (
@@ -190,14 +193,14 @@ export default function UserPublicPage() {
                 ) : searchResults.length > 0 ? (
                     searchResults.map(item => <SearchResultCard key={item.id} item={item} />)
                 ) : (
-                  <div className="text-center py-12 bg-muted/50 rounded-lg">
+                  <div className="text-center py-8 bg-muted/50 rounded-lg">
                     <p className="font-semibold">Item not found</p>
                     <p className="text-sm text-muted-foreground mt-1">Please check the item number with the seller and try again.</p>
                   </div>
                 )
               ) : (
                 // DEFAULT EMPTY STATE (BEFORE SEARCH)
-                <div className="text-center py-12 bg-muted/50 rounded-lg">
+                <div className="text-center py-8 bg-muted/50 rounded-lg">
                     <MessageCircleQuestion className="mx-auto h-10 w-10 text-muted-foreground" />
                     <p className="mt-4 font-semibold">Waiting for item number</p>
                     <p className="text-sm text-muted-foreground mt-1">Ask the seller for an item number and enter it above.</p>

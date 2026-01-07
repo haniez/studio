@@ -194,8 +194,9 @@ export default function SettingsPage() {
     }
 
 
-    setIsSaving(true);
+    
     try {
+      setIsSaving(true);
       const batch = writeBatch(db);
       const userRef = doc(db, 'users', user.uid);
       

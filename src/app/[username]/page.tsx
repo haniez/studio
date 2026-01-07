@@ -9,6 +9,7 @@ import {
   doc,
   orderBy,
   where,
+  limit,
 } from 'firebase/firestore';
 import { db } from '@/firebase/client';
 import { useCollection } from '@/firebase/firestore/use-collection';

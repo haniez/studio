@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from "@/firebase/client";
 import { useToast } from '@/hooks/use-toast';
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Trash2, Archive, ArchiveRestore, MoreVertical, Copy, Lock } from "lucide-react";
+import { Trash2, Archive, ArchiveRestore, MoreVertical, Copy, Lock, Loader2 } from "lucide-react";
 import { Card, CardContent } from "../ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
@@ -56,8 +56,9 @@ function DisabledMenuItem({ children, tooltip }: { children: React.ReactNode, to
   )
 }
 
-function ProductCard({ item, userId, isLocked, onProductDeleted }: { item: Item, userId: string, isLocked: boolean, onProductDeleted: (productId: string, itemNumber: number) => void }) {
+function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, isLocked: boolean }) {
   const { toast } = useToast();
+  const [isDeleting, setIsDeleting] = useState(false);
   
   const handleStatusChange = async () => {
     if (isLocked) return;
@@ -74,6 +75,29 @@ function ProductCard({ item, userId, isLocked, onProductDeleted }: { item: Item,
       title: "Item number copied",
     });
   };
+
+  const handleDelete = async () => {
+    const docRef = doc(db, 'users', userId, 'products', item.id);
+    setIsDeleting(true);
+    try {
+      await deleteDoc(docRef);
+      toast({
+        title: "Product Deleted",
+        description: `Item #${item.itemNumber} has been permanently deleted.`
+      });
+      // The `onSnapshot` listener in `useCollection` will handle the UI update.
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      toast({
+        variant: "destructive",
+        title: "Error Deleting Product",
+        description: "Could not delete the product. Please try again."
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
 
   const ArchiveMenuItem = () => {
     if (isLocked) {
@@ -102,7 +126,7 @@ function ProductCard({ item, userId, isLocked, onProductDeleted }: { item: Item,
   };
 
   return (
-    <Card className={cn("overflow-hidden w-full", !item.isActive && 'bg-muted/50', isLocked && 'opacity-60 border-dashed')}>
+    <Card className={cn("overflow-hidden w-full", !item.isActive && 'bg-muted/50', (isLocked || isDeleting) && 'opacity-60 border-dashed')}>
       <CardContent className="p-4 space-y-4">
         {/* Row 1: Product Identity */}
         <div className="flex items-start justify-between gap-3">
@@ -131,9 +155,10 @@ function ProductCard({ item, userId, isLocked, onProductDeleted }: { item: Item,
                 Item #{item.itemNumber}
             </Button>
             <div className="flex items-center gap-2">
+                {isDeleting && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                         <Button variant="ghost" size="icon" className="h-8 w-8">
+                         <Button variant="ghost" size="icon" className="h-8 w-8" disabled={isDeleting}>
                             <MoreVertical className="h-4 w-4" />
                             <span className="sr-only">More actions</span>
                         </Button>
@@ -141,7 +166,7 @@ function ProductCard({ item, userId, isLocked, onProductDeleted }: { item: Item,
                     <DropdownMenuContent align="end">
                         <ArchiveMenuItem />
                         <DropdownMenuSeparator />
-                        <DeleteConfirmationDialog onConfirm={() => onProductDeleted(item.id, item.itemNumber)}>
+                        <DeleteConfirmationDialog onConfirm={handleDelete}>
                              <div className={cn(
                                 "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors text-destructive focus:bg-accent focus:text-accent-foreground"
                                 )}>
@@ -159,7 +184,7 @@ function ProductCard({ item, userId, isLocked, onProductDeleted }: { item: Item,
 }
 
 
-export default function ItemsTable({ userId, searchTerm, items, planId, onProductDeleted }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro', onProductDeleted: (productId: string, itemNumber: number) => void }) {
+export default function ItemsTable({ userId, searchTerm, items, planId }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro' }) {
   const FREE_PLAN_MANAGEABLE_LIMIT = 10;
   
   const sortedItems = useMemo(() => {
@@ -186,6 +211,7 @@ export default function ItemsTable({ userId, searchTerm, items, planId, onProduc
     if (planId !== 'free' || sortedItems.length <= FREE_PLAN_MANAGEABLE_LIMIT) {
       return Infinity; 
     }
+    // The limit is the itemNumber of the 10th item in the sorted list.
     return sortedItems[FREE_PLAN_MANAGEABLE_LIMIT - 1].itemNumber;
   }, [sortedItems, planId]);
 
@@ -211,7 +237,6 @@ export default function ItemsTable({ userId, searchTerm, items, planId, onProduc
             item={item} 
             userId={userId}
             isLocked={isLocked}
-            onProductDeleted={onProductDeleted}
           />
         );
       })}

@@ -25,6 +25,12 @@ const nextConfig = {
         hostname: 'files.catbox.moe',
         port: '',
         pathname: '**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'down-my.img.susercontent.com',
+        port: '',
+        pathname: '**',
       }
     ],
   },

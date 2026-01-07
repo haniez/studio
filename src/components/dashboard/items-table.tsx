@@ -71,17 +71,14 @@ function DisabledMenuItem({ children, tooltip }: { children: React.ReactNode, to
 function ProductCard({ 
   item, 
   userId, 
-  isLocked,
-  isDeleting,
-  onDelete
+  isLocked
 }: { 
   item: Item, 
   userId: string, 
-  isLocked: boolean,
-  isDeleting: boolean,
-  onDelete: () => void
+  isLocked: boolean
 }) {
   const { toast } = useToast();
+  const [isDeleting, setIsDeleting] = useState(false);
   
   const handleStatusChange = async () => {
     if (isLocked) return;
@@ -90,6 +87,24 @@ function ProductCard({
     toast({
       title: item.isActive ? "Product Archived" : "Product Activated",
     });
+  };
+
+  const handleDelete = async () => {
+    if (isDeleting) return;
+    const docRef = doc(db, 'users', userId, 'products', item.id);
+    try {
+      setIsDeleting(true);
+      await deleteDoc(docRef);
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      toast({
+        variant: "destructive",
+        title: "Error Deleting Product",
+        description: "Could not delete the product. Please try again."
+      });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const ArchiveMenuItem = () => {
@@ -119,7 +134,7 @@ function ProductCard({
   };
 
   return (
-    <Card className={cn("overflow-hidden w-full", !item.isActive && 'bg-muted/50', (isLocked || isDeleting) && 'opacity-60 border-dashed')}>
+    <Card className={cn("overflow-hidden w-full", !item.isActive && 'bg-muted/50', (isLocked || isDeleting) && 'opacity-60')}>
       <CardContent className="p-4 space-y-4">
         {/* Row 1: Product Identity */}
         <div className="flex items-start justify-between gap-3">
@@ -155,7 +170,7 @@ function ProductCard({
                     <DropdownMenuContent align="end">
                         <ArchiveMenuItem />
                         <DropdownMenuSeparator />
-                        <DeleteConfirmationDialog onConfirm={onDelete}>
+                        <DeleteConfirmationDialog onConfirm={handleDelete}>
                              <div className={cn(
                                 "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors text-destructive focus:bg-accent focus:text-accent-foreground",
                                 isLocked && "opacity-50 cursor-not-allowed"
@@ -175,30 +190,6 @@ function ProductCard({
 
 
 export default function ItemsTable({ userId, searchTerm, items, planId }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro' }) {
-  const { toast } = useToast();
-  const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
-  
-  const handleDelete = async (itemId: string, itemNumber: number) => {
-    const docRef = doc(db, 'users', userId, 'products', itemId);
-    try {
-      setIsDeletingId(itemId);
-      await deleteDoc(docRef);
-      toast({
-        title: "Product Deleted",
-        description: `Item #${itemNumber} has been permanently deleted.`
-      });
-    } catch (error) {
-      console.error("Error deleting product:", error);
-      toast({
-        variant: "destructive",
-        title: "Error Deleting Product",
-        description: "Could not delete the product. Please try again."
-      });
-    } finally {
-      setIsDeletingId(null);
-    }
-  };
-
   if (!items) {
     return <EmptyState />;
   }
@@ -215,7 +206,7 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
       );
   });
 
-  if (items.length === 0 && !searchTerm) {
+  if (items.length === 0) {
     return <EmptyState />;
   }
   
@@ -239,8 +230,6 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
                 item={item} 
                 userId={userId}
                 isLocked={isLocked}
-                isDeleting={isDeletingId === item.id}
-                onDelete={() => handleDelete(item.id, item.itemNumber)}
               />
             );
           })

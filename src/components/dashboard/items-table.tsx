@@ -56,9 +56,20 @@ function DisabledMenuItem({ children, tooltip }: { children: React.ReactNode, to
   )
 }
 
-function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, isLocked: boolean }) {
+function ProductCard({ 
+  item, 
+  userId, 
+  isLocked, 
+  isDeleting,
+  onDelete 
+}: { 
+  item: Item, 
+  userId: string, 
+  isLocked: boolean,
+  isDeleting: boolean,
+  onDelete: () => void 
+}) {
   const { toast } = useToast();
-  const [isDeleting, setIsDeleting] = useState(false);
   
   const handleStatusChange = async () => {
     if (isLocked) return;
@@ -75,29 +86,6 @@ function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, i
       title: "Item number copied",
     });
   };
-
-  const handleDelete = async () => {
-    const docRef = doc(db, 'users', userId, 'products', item.id);
-    try {
-      setIsDeleting(true);
-      await deleteDoc(docRef);
-      toast({
-        title: "Product Deleted",
-        description: `Item #${item.itemNumber} has been permanently deleted.`
-      });
-      // The `onSnapshot` listener in `useCollection` will handle the UI update.
-    } catch (error) {
-      console.error("Error deleting product:", error);
-      toast({
-        variant: "destructive",
-        title: "Error Deleting Product",
-        description: "Could not delete the product. Please try again."
-      });
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
 
   const ArchiveMenuItem = () => {
     if (isLocked) {
@@ -164,15 +152,12 @@ function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, i
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={handleCopyItemNumber}>
-                            <Copy className="mr-2 h-4 w-4" />
-                            <span>Copy Item #</span>
-                        </DropdownMenuItem>
                         <ArchiveMenuItem />
                         <DropdownMenuSeparator />
-                        <DeleteConfirmationDialog onConfirm={handleDelete}>
+                        <DeleteConfirmationDialog onConfirm={onDelete}>
                              <div className={cn(
-                                "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors text-destructive focus:bg-accent focus:text-accent-foreground"
+                                "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors text-destructive focus:bg-accent focus:text-accent-foreground",
+                                isLocked && "opacity-50 cursor-not-allowed"
                                 )}>
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 <span>Delete</span>
@@ -190,6 +175,8 @@ function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, i
 
 export default function ItemsTable({ userId, searchTerm, items, planId }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro' }) {
   const FREE_PLAN_MANAGEABLE_LIMIT = 10;
+  const { toast } = useToast();
+  const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
   
   const sortedItems = useMemo(() => {
     if (!items) return [];
@@ -215,9 +202,30 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
     if (planId !== 'free' || sortedItems.length <= FREE_PLAN_MANAGEABLE_LIMIT) {
       return Infinity; 
     }
-    // The limit is the itemNumber of the 10th item in the sorted list.
     return sortedItems[FREE_PLAN_MANAGEABLE_LIMIT - 1].itemNumber;
   }, [sortedItems, planId]);
+  
+  const handleDelete = async (itemId: string, itemNumber: number) => {
+    const docRef = doc(db, 'users', userId, 'products', itemId);
+    try {
+      setIsDeletingId(itemId);
+      await deleteDoc(docRef);
+      toast({
+        title: "Product Deleted",
+        description: `Item #${itemNumber} has been permanently deleted.`
+      });
+      // The `onSnapshot` listener in `useCollection` will handle the UI update.
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      toast({
+        variant: "destructive",
+        title: "Error Deleting Product",
+        description: "Could not delete the product. Please try again."
+      });
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
 
   if (!items) {
     return null; // The loading state is handled by the parent page
@@ -241,6 +249,8 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
             item={item} 
             userId={userId}
             isLocked={isLocked}
+            isDeleting={isDeletingId === item.id}
+            onDelete={() => handleDelete(item.id, item.itemNumber)}
           />
         );
       })}

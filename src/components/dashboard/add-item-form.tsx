@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Loader2, ShoppingCart, Copy, Zap, Info, Plus } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { collection, getDocs, query, addDoc, onSnapshot } from 'firebase/firestore';
+import { collection, getDocs, addDoc } from 'firebase/firestore';
 import { extractProductDetails } from '@/ai/flows/extract-product-details';
 import imageData from '@/lib/placeholder-images.json';
 import { Card, CardContent } from '../ui/card';
@@ -16,8 +16,6 @@ import { Skeleton } from '../ui/skeleton';
 import { db } from '@/firebase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '../ui/dialog';
 import { cn } from '@/lib/utils';
-import { useCollection } from '@/firebase/firestore/use-collection';
-import { useMemoFirebase } from '@/firebase/use-memo-firebase';
 
 type NewItemInfo = {
   itemNumber: number;

@@ -78,8 +78,8 @@ function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, i
 
   const handleDelete = async () => {
     const docRef = doc(db, 'users', userId, 'products', item.id);
-    setIsDeleting(true);
     try {
+      setIsDeleting(true);
       await deleteDoc(docRef);
       toast({
         title: "Product Deleted",
@@ -164,6 +164,10 @@ function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, i
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={handleCopyItemNumber}>
+                            <Copy className="mr-2 h-4 w-4" />
+                            <span>Copy Item #</span>
+                        </DropdownMenuItem>
                         <ArchiveMenuItem />
                         <DropdownMenuSeparator />
                         <DeleteConfirmationDialog onConfirm={handleDelete}>

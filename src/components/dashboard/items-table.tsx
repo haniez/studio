@@ -56,7 +56,7 @@ function DisabledMenuItem({ children, tooltip }: { children: React.ReactNode, to
   )
 }
 
-function ProductCard({ item, userId, onProductDeleted, isLocked }: { item: Item, userId: string, onProductDeleted: () => void, isLocked: boolean }) {
+function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, isLocked: boolean }) {
   const { toast } = useToast();
   
   const handleStatusChange = async () => {
@@ -75,7 +75,7 @@ function ProductCard({ item, userId, onProductDeleted, isLocked }: { item: Item,
       title: "Product Deleted",
       description: `Item #${item.itemNumber} has been permanently deleted.`
     });
-    // The onSnapshot listener in useCollection will handle the UI update.
+    // The onSnapshot listener in the parent's useCollection hook will handle the UI update.
   };
 
   const handleCopyItemNumber = () => {
@@ -169,7 +169,7 @@ function ProductCard({ item, userId, onProductDeleted, isLocked }: { item: Item,
 }
 
 
-export default function ItemsTable({ userId, searchTerm, items, planId, onProductDeleted }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro', onProductDeleted: () => void }) {
+export default function ItemsTable({ userId, searchTerm, items, planId }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro' }) {
   const FREE_PLAN_MANAGEABLE_LIMIT = 10;
   
   const sortedAndFilteredItems = useMemo(() => {
@@ -217,7 +217,6 @@ export default function ItemsTable({ userId, searchTerm, items, planId, onProduc
             key={item.id} 
             item={item} 
             userId={userId}
-            onProductDeleted={onProductDeleted}
             isLocked={isLocked}
           />
         );

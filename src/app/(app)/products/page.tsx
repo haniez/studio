@@ -94,7 +94,7 @@ export default function ProductsPage() {
       
       <PlanUsageIndicator planId={planId} itemCount={itemCount} />
 
-      <AddItemForm userId={user.uid} planId={planId} itemCount={itemCount} />
+      <AddItemForm userId={user.uid} planId={planId} onProductAdded={refetch} />
       
       <div className="space-y-4">
          <div className="relative">
@@ -112,7 +112,6 @@ export default function ProductsPage() {
             searchTerm={debouncedSearchTerm} 
             items={items}
             planId={planId}
-            onProductDeleted={() => {}}
           />
       </div>
     </div>

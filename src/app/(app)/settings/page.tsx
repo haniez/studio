@@ -302,13 +302,13 @@ export default function SettingsPage() {
                 <div className="space-y-4">
                     <div className="space-y-2">
                          <Label htmlFor="username">Public Username</Label>
-                         <div className="relative">
-                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">
+                         <div className="flex items-center gap-2">
+                            <span className="text-muted-foreground text-sm">
                                 linkitem.com/
                             </span>
                             <Input
                                 id="username"
-                                className="pl-24"
+                                className="flex-1"
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
                                 autoComplete="off"

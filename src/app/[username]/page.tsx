@@ -8,7 +8,6 @@ import {
   getDoc,
   doc,
   where,
-  orderBy,
 } from 'firebase/firestore';
 import { db } from '@/firebase/client';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -16,32 +15,10 @@ import type { UserProfile } from '@/lib/types';
 import { Item as ItemType } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
-import { Search, Star, MessageCircleQuestion } from 'lucide-react';
+import { Search, MessageCircleQuestion } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-
-function FeaturedItemButton({ item, onSelect }: { item: ItemType; onSelect: (itemNumber: string) => void; }) {
-  const ctaLabel = `View on ${item.platform}`;
-  return (
-    <div className="text-left">
-      <div className="flex items-center justify-between mb-2">
-        <span className="font-bold text-sm">Item #{item.itemNumber}</span>
-      </div>
-      <p className="font-normal text-muted-foreground text-sm truncate h-10">{item.title}</p>
-      <Button
-        asChild
-        variant="secondary"
-        className="w-full mt-2"
-        onClick={() => onSelect(String(item.itemNumber))}
-      >
-        <a href={item.finalUrl} target="_blank" rel="noopener noreferrer">
-          {ctaLabel}
-        </a>
-      </Button>
-    </div>
-  );
-}
 
 function SearchResultCard({ item }: { item: ItemType }) {
   const ctaLabel = `View on ${item.platform}`;
@@ -119,7 +96,6 @@ export default function UserPublicPage() {
     if (!userProfile) return null;
     const itemNumberSearch = parseInt(search.replace('#', '').trim(), 10);
     
-    // If there's a valid number search, query for that number specifically
     if (!isNaN(itemNumberSearch)) {
         return query(
             collection(db, `users/${userProfile.id}/products`),
@@ -127,12 +103,8 @@ export default function UserPublicPage() {
             where('isActive', '==', true)
         );
     }
-
-    // If no search, fetch all active items to filter for featured on the client
-    return query(
-      collection(db, `users/${userProfile.id}/products`),
-      where('isActive', '==', true)
-    );
+    
+    return null; // Don't fetch anything if there's no valid number search
   }, [userProfile, search]);
 
   const { data: items, isLoading: isLoadingItems } = useCollection<ItemType>(itemsQuery);
@@ -146,23 +118,7 @@ export default function UserPublicPage() {
       return null;
   }, [isSearching, items]);
 
-  const featuredItems = useMemo(() => {
-    if (!isSearching && items) {
-      // Sort on the client to avoid needing a composite index
-      return items
-        .filter(item => item.isFeatured)
-        .sort((a, b) => a.itemNumber - b.itemNumber)
-        .slice(0, 3);
-    }
-    return [];
-  }, [isSearching, items]);
-
-
   const userInitial = userProfile?.displayName?.charAt(0).toUpperCase() || '?';
-
-  const handleFeatureSelect = (itemNumber: string) => {
-    setSearch(itemNumber);
-  }
 
   return (
     <div className="container max-w-2xl mx-auto py-8 sm:py-12 px-4">
@@ -225,37 +181,12 @@ export default function UserPublicPage() {
                   </div>
                 )
               ) : (
-                // DEFAULT VIEW (Featured Items or Empty State)
-                isLoadingItems ? (
-                   <div className="flex justify-center items-center h-full">
-                        <p className="text-muted-foreground">Loading items...</p>
-                    </div>
-                ) : featuredItems.length > 0 ? (
-                  <div className="space-y-4">
-                    <div className="text-center">
-                        <h3 className="font-bold flex items-center justify-center gap-2">
-                            <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />
-                            Featured Items
-                        </h3>
-                        <p className="text-xs text-muted-foreground">Quick access to items the seller mentions most.</p>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      {featuredItems.map(item => (
-                        <Card key={item.id} className="bg-muted/50">
-                           <CardContent className="p-4">
-                             <FeaturedItemButton item={item} onSelect={handleFeatureSelect} />
-                           </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="text-center py-12 bg-muted/50 rounded-lg">
-                     <MessageCircleQuestion className="mx-auto h-10 w-10 text-muted-foreground" />
-                     <p className="mt-4 font-semibold">Waiting for item number</p>
-                     <p className="text-sm text-muted-foreground mt-1">Ask the seller for an item number and enter it above.</p>
-                  </div>
-                )
+                // DEFAULT EMPTY STATE (BEFORE SEARCH)
+                <div className="text-center py-12 bg-muted/50 rounded-lg">
+                    <MessageCircleQuestion className="mx-auto h-10 w-10 text-muted-foreground" />
+                    <p className="mt-4 font-semibold">Waiting for item number</p>
+                    <p className="text-sm text-muted-foreground mt-1">Ask the seller for an item number and enter it above.</p>
+                </div>
               )}
             </div>
           </div>

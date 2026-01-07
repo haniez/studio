@@ -36,7 +36,7 @@ function SearchResultCard({ item }: { item: ItemType }) {
           <div className="col-span-2 space-y-3 flex flex-col justify-center">
             <div>
               <p className="text-sm text-muted-foreground">Item #{item.itemNumber}</p>
-              <p className="text-lg font-semibold leading-snug line-clamp-2 h-[56px]">{item.productTitle}</p>
+              <p className="text-lg font-semibold leading-snug">{item.productTitle}</p>
             </div>
             <div className="space-y-1">
               <Button asChild size="lg" className="w-full">

@@ -104,7 +104,7 @@ export default function ProductsPage() {
       return products;
     }
     return products.filter((product) =>
-      product.title.toLowerCase().includes(searchQuery.toLowerCase())
+      product.title && product.title.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [products, searchQuery]);
 

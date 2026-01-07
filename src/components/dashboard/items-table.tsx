@@ -15,8 +15,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-const FREE_PLAN_MANAGEABLE_LIMIT = 10;
-
 function DeleteConfirmationDialog({ onConfirm, children }: { onConfirm: () => void, children: React.React.Node }) {
   return (
     <AlertDialog>
@@ -58,11 +56,9 @@ function DisabledMenuItem({ children, tooltip }: { children: React.ReactNode, to
   )
 }
 
-function ProductCard({ item, userId, planId, onProductDeleted }: { item: Item, userId: string, planId: 'free' | 'pro', onProductDeleted: () => void }) {
+function ProductCard({ item, userId, onProductDeleted, isLocked }: { item: Item, userId: string, onProductDeleted: () => void, isLocked: boolean }) {
   const { toast } = useToast();
   
-  const isLocked = planId === 'free' && item.itemNumber > FREE_PLAN_MANAGEABLE_LIMIT;
-
   const handleStatusChange = async () => {
     if (isLocked) return;
     const itemRef = doc(db, 'users', userId, 'products', item.id);
@@ -70,6 +66,7 @@ function ProductCard({ item, userId, planId, onProductDeleted }: { item: Item, u
     toast({
       title: item.isActive ? "Product Archived" : "Product Activated",
     });
+    onProductDeleted(); // Refetch to ensure list state is fresh
   };
   
   const handleDelete = async () => {
@@ -156,9 +153,8 @@ function ProductCard({ item, userId, planId, onProductDeleted }: { item: Item, u
                         <ArchiveMenuItem />
                         <DropdownMenuSeparator />
                         <DeleteConfirmationDialog onConfirm={handleDelete}>
-                            <div className={cn(
-                                "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors text-destructive focus:bg-accent focus:text-accent-foreground",
-                                isLocked && "opacity-50 cursor-not-allowed"
+                             <div className={cn(
+                                "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors text-destructive focus:bg-accent focus:text-accent-foreground"
                                 )}>
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 <span>Delete</span>
@@ -175,6 +171,7 @@ function ProductCard({ item, userId, planId, onProductDeleted }: { item: Item, u
 
 
 export default function ItemsTable({ userId, searchTerm, items, planId, onProductDeleted }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro', onProductDeleted: () => void }) {
+  const FREE_PLAN_MANAGEABLE_LIMIT = 10;
   
   const sortedAndFilteredItems = useMemo(() => {
     if (!items) return [];
@@ -192,6 +189,18 @@ export default function ItemsTable({ userId, searchTerm, items, planId, onProduc
     return filtered.sort((a, b) => b.itemNumber - a.itemNumber);
   }, [items, searchTerm]);
 
+  // For free plans, determine which items are locked.
+  // Locked items are any beyond the first 10, sorted by item number.
+  const manageableItemNumberLimit = useMemo(() => {
+    if (planId !== 'free' || items.length <= FREE_PLAN_MANAGEABLE_LIMIT) {
+      return Infinity; // Pro plan or under limit, so no items are locked
+    }
+    // Sort all items by itemNumber to find the 10th oldest
+    const allSortedItems = [...items].sort((a, b) => a.itemNumber - b.itemNumber);
+    // The limit is the item number of the 10th item.
+    return allSortedItems[FREE_PLAN_MANAGEABLE_LIMIT - 1].itemNumber;
+  }, [items, planId]);
+
   if (!items) {
     return null; // The loading state is handled by the parent page
   }
@@ -206,15 +215,18 @@ export default function ItemsTable({ userId, searchTerm, items, planId, onProduc
   
   return (
     <div className="space-y-4">
-      {sortedAndFilteredItems.map((item) => (
-        <ProductCard 
-          key={item.id} 
-          item={item} 
-          userId={userId} 
-          planId={planId}
-          onProductDeleted={onProductDeleted}
-        />
-      ))}
+      {sortedAndFilteredItems.map((item) => {
+        const isLocked = planId === 'free' && item.itemNumber > manageableItemNumberLimit;
+        return (
+          <ProductCard 
+            key={item.id} 
+            item={item} 
+            userId={userId}
+            onProductDeleted={onProductDeleted}
+            isLocked={isLocked}
+          />
+        );
+      })}
       {searchTerm && sortedAndFilteredItems.length === 0 && (
          <Card>
             <CardContent className="text-center text-muted-foreground p-8 rounded-md min-h-48 flex flex-col justify-center items-center">

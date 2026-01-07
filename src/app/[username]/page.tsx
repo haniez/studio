@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -203,14 +204,14 @@ export default function UserPublicPage() {
                 ) : searchResults.length > 0 ? (
                     searchResults.map(item => <SearchResultCard key={item.id} item={item} />)
                 ) : (
-                  <div className="text-center py-8 bg-muted/50 rounded-lg">
+                  <div className="text-center py-6 border border-dashed rounded-lg">
                     <p className="font-semibold">Item not found</p>
                     <p className="text-sm text-muted-foreground mt-1">Please check the item number with the seller and try again.</p>
                   </div>
                 )
               ) : (
                 // DEFAULT EMPTY STATE (BEFORE SEARCH)
-                <div className="text-center py-8 bg-muted/50 rounded-lg">
+                <div className="text-center py-6 border border-dashed rounded-lg">
                     <MessageCircleQuestion className="mx-auto h-10 w-10 text-muted-foreground" />
                     <p className="mt-4 font-semibold">Waiting for item number</p>
                     <p className="text-sm text-muted-foreground mt-1">Ask the seller for an item number and enter it above.</p>

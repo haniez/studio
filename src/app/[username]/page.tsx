@@ -7,13 +7,13 @@ import {
   query,
   getDoc,
   doc,
-  orderBy,
   where,
-  limit,
+  orderBy,
 } from 'firebase/firestore';
 import { db } from '@/firebase/client';
 import { useCollection } from '@/firebase/firestore/use-collection';
-import type { UserProfile, Item } from '@/lib/types';
+import type { UserProfile } from '@/lib/types';
+import { Item as ItemType } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Search, Star, MessageCircleQuestion } from 'lucide-react';
@@ -21,7 +21,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 
-function FeaturedItemButton({ item, onSelect }: { item: Item; onSelect: (itemNumber: string) => void; }) {
+function FeaturedItemButton({ item, onSelect }: { item: ItemType; onSelect: (itemNumber: string) => void; }) {
   const ctaLabel = `View on ${item.platform}`;
   return (
     <div className="text-left">
@@ -43,7 +43,7 @@ function FeaturedItemButton({ item, onSelect }: { item: Item; onSelect: (itemNum
   );
 }
 
-function SearchResultCard({ item }: { item: Item }) {
+function SearchResultCard({ item }: { item: ItemType }) {
   const ctaLabel = `View on ${item.platform}`;
   return (
     <Card className="overflow-hidden bg-background">
@@ -131,12 +131,11 @@ export default function UserPublicPage() {
     // If no search, fetch all active items to filter for featured on the client
     return query(
       collection(db, `users/${userProfile.id}/products`),
-      where('isActive', '==', true),
-      orderBy('itemNumber', 'asc')
+      where('isActive', '==', true)
     );
   }, [userProfile, search]);
 
-  const { data: items, isLoading: isLoadingItems } = useCollection<Item>(itemsQuery);
+  const { data: items, isLoading: isLoadingItems } = useCollection<ItemType>(itemsQuery);
   
   const isSearching = search.trim().length > 0 && !isNaN(parseInt(search.trim().replace('#',''),10));
   
@@ -148,10 +147,14 @@ export default function UserPublicPage() {
   }, [isSearching, items]);
 
   const featuredItems = useMemo(() => {
-      if (!isSearching && items) {
-        return items.filter(item => item.isFeatured).slice(0, 3);
-      }
-      return [];
+    if (!isSearching && items) {
+      // Sort on the client to avoid needing a composite index
+      return items
+        .filter(item => item.isFeatured)
+        .sort((a, b) => a.itemNumber - b.itemNumber)
+        .slice(0, 3);
+    }
+    return [];
   }, [isSearching, items]);
 
 

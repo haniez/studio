@@ -9,11 +9,24 @@ import { cn } from "@/lib/utils";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Trash2, Archive, ArchiveRestore, MoreVertical, Copy, Lock, Loader2 } from "lucide-react";
+import { Trash2, Archive, ArchiveRestore, MoreVertical, Loader2, Lock } from "lucide-react";
 import { Card, CardContent } from "../ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ShoppingCart } from "lucide-react";
+
+function EmptyState() {
+  return (
+    <Card className="border-dashed">
+      <CardContent className="text-center text-muted-foreground p-8 rounded-md min-h-48 flex flex-col justify-center items-center">
+        <ShoppingCart className="h-10 w-10 mb-4" />
+        <p className="font-medium">You haven't added any products yet.</p>
+        <p className="text-sm">Once you add a product, it will show up here.</p>
+      </CardContent>
+    </Card>
+  )
+}
 
 function DeleteConfirmationDialog({ onConfirm, children }: { onConfirm: () => void, children: React.ReactNode }) {
   return (
@@ -217,8 +230,12 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
     }
   };
 
-  if (items && items.length === 0 && !searchTerm) {
-    return null;
+  if (!items) {
+    return <EmptyState />;
+  }
+
+  if (items.length === 0 && !searchTerm) {
+    return <EmptyState />;
   }
   
   return (
@@ -243,6 +260,9 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
                 <p className="text-sm">Your search for "{searchTerm}" did not match any products.</p>
             </CardContent>
         </Card>
+      )}
+      {!searchTerm && filteredItems.length === 0 && (
+        <EmptyState />
       )}
     </div>
   );

@@ -291,9 +291,6 @@ export default function SettingsPage() {
                          <Button size="sm" variant="outline" asChild>
                             <a href="https://postimages.org" target="_blank" rel="noopener noreferrer">Postimages <ExternalLink className="ml-1.5 h-3 w-3" /></a>
                          </Button>
-                          <Button size="sm" variant="outline" asChild>
-                            <a href="https://imgbb.com" target="_blank" rel="noopener noreferrer">ImgBB <ExternalLink className="ml-1.5 h-3 w-3" /></a>
-                         </Button>
                          <Button size="sm" variant="outline" asChild>
                             <a href="https://catbox.moe" target="_blank" rel="noopener noreferrer">Catbox <ExternalLink className="ml-1.5 h-3 w-3" /></a>
                          </Button>

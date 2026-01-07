@@ -80,7 +80,7 @@ function ProductCard({
   userId: string, 
   isLocked: boolean,
   isDeleting: boolean,
-  onDelete: () => void
+  onDelete: () => Promise<void>
 }) {
   const { toast } = useToast();
   
@@ -210,8 +210,8 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
   
   const handleDelete = async (itemId: string, itemNumber: number) => {
     const docRef = doc(db, 'users', userId, 'products', itemId);
+    setIsDeletingId(itemId);
     try {
-      setIsDeletingId(itemId);
       await deleteDoc(docRef);
       toast({
         title: "Product Deleted",
@@ -231,7 +231,15 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
   };
 
   if (!items) {
-    return <EmptyState />;
+    return (
+      <div className="space-y-4">
+        <Card>
+          <CardContent className="p-8">
+            <p className="text-center text-muted-foreground">Loading products...</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   if (items.length === 0 && !searchTerm) {
@@ -260,9 +268,6 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
                 <p className="text-sm">Your search for "{searchTerm}" did not match any products.</p>
             </CardContent>
         </Card>
-      )}
-      {!searchTerm && filteredItems.length === 0 && (
-        <EmptyState />
       )}
     </div>
   );

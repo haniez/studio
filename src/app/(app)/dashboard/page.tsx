@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
 import { firebaseConfig } from '@/firebase/config';
+import HydrationSafe from '@/components/hydration-safe';
 
 function BioLinkCard({ username }: { username: string }) {
   const { toast } = useToast();
@@ -90,7 +91,9 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <BioLinkCard username={userProfile?.username} />
+      <HydrationSafe>
+        <BioLinkCard username={userProfile?.username} />
+      </HydrationSafe>
       <Card>
         <CardHeader>
           <CardTitle>Recent Items</CardTitle>

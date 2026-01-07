@@ -55,7 +55,7 @@ function UsernameFeedback({ status, username }: { status: string; username: stri
   switch (status) {
     case UsernameStatus.CHECKING:
       return <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Checking...</p>;
-    case UsernameStatus.AVAILABLE:
+    case Username_Status.AVAILABLE:
       return <p className="text-sm text-green-600 flex items-center gap-2"><Check className="h-4 w-4" /> Username is available</p>;
     case UsernameStatus.UNAVAILABLE:
       return <p className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="h-4 w-4" /> This username is already taken</p>;
@@ -193,10 +193,9 @@ export default function SettingsPage() {
       return;
     }
 
-
     
+    setIsSaving(true);
     try {
-      setIsSaving(true);
       const batch = writeBatch(db);
       const userRef = doc(db, 'users', user.uid);
       
@@ -355,7 +354,7 @@ export default function SettingsPage() {
                 </div>
             </CardContent>
         </Card>
-         <Button onClick={handleSave} disabled={!canSave} className="w-full mt-6" size="lg">
+         <Button onClick={handleSave} disabled={!canSave || isSaving} className="w-full mt-6" size="lg">
             {isSaving ? <><Loader2 className="animate-spin mr-2" /> Saving...</> : 'Save Profile'}
         </Button>
     </div>

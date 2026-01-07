@@ -4,7 +4,7 @@ export type Item = {
   id: string;
   sellerId: string;
   itemNumber: number;
-  title: string;
+  productTitle: string;
   finalUrl: string;
   platform: 'Shopee' | 'Lazada' | 'TikTok Shop' | 'Other';
   isActive: boolean;

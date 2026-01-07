@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, ShoppingCart, Copy } from "lucide-react";
+import { Loader2, ShoppingCart, Copy, Zap, Info } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { collection, getDocs } from 'firebase/firestore';
@@ -15,19 +16,27 @@ import { Card, CardContent } from '../ui/card';
 import { Skeleton } from '../ui/skeleton';
 import { db } from '@/firebase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '../ui/dialog';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 type NewItemInfo = {
   itemNumber: number;
   title: string;
 };
 
+const PLAN_LIMITS = {
+  free: 10,
+  pro: 500,
+};
 
-export default function AddItemForm({ userId }: { userId: string }) {
+export default function AddItemForm({ userId, planId, itemCount }: { userId: string; planId: 'free' | 'pro', itemCount: number }) {
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [fetchedDetails, setFetchedDetails] = useState<Partial<AddItemFormFetchedDetails> | null>(null);
   const { toast } = useToast();
   const [newItemInfo, setNewItemInfo] = useState<NewItemInfo | null>(null);
+
+  const limit = PLAN_LIMITS[planId];
+  const isAtLimit = itemCount >= limit;
 
   const handleFetchDetails = async () => {
     if (!url) {
@@ -85,7 +94,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
   };
 
   const handleConfirm = async () => {
-    if (!fetchedDetails || !userId || !fetchedDetails.productTitle) return;
+    if (!fetchedDetails || !userId || !fetchedDetails.productTitle || isAtLimit) return;
     
     const itemsRef = collection(db, 'users', userId, 'products');
 
@@ -100,7 +109,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
     const newItem: Omit<Item, 'id'> = {
       sellerId: userId,
       itemNumber: newItemNumber,
-      title: fetchedDetails.productTitle,
+      productTitle: fetchedDetails.productTitle,
       finalUrl: fetchedDetails.finalUrl || url,
       platform: fetchedDetails.platform || 'Other',
       isActive: true,
@@ -112,7 +121,7 @@ export default function AddItemForm({ userId }: { userId: string }) {
     addDocumentNonBlocking(itemsRef, newItem);
 
     // Set info for dialog and reset form fields
-    setNewItemInfo({ itemNumber: newItemNumber, title: newItem.title });
+    setNewItemInfo({ itemNumber: newItemNumber, title: newItem.productTitle });
     resetForm();
   };
 
@@ -127,6 +136,23 @@ export default function AddItemForm({ userId }: { userId: string }) {
     }
   };
   
+  if (isAtLimit && planId === 'free') {
+    return (
+       <Alert>
+        <Info className="h-4 w-4" />
+        <AlertTitle>You've reached your limit!</AlertTitle>
+        <AlertDescription className="space-y-4">
+          <p>The Free plan allows up to 10 products. To add more, please upgrade to Pro.</p>
+          <Button asChild>
+            <Link href="/billing">
+              <Zap className="mr-2 h-4 w-4" />
+              Upgrade to Pro
+            </Link>
+          </Button>
+        </AlertDescription>
+      </Alert>
+    )
+  }
 
   return (
     <div className="space-y-4">

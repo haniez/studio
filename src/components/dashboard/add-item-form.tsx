@@ -18,6 +18,7 @@ import { db } from '@/firebase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '../ui/dialog';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from '@/lib/utils';
+import { addDoc } from 'firebase/firestore';
 
 type NewItemInfo = {
   itemNumber: number;
@@ -29,7 +30,7 @@ const PLAN_LIMITS = {
   pro: 500,
 };
 
-export default function AddItemForm({ userId, planId, itemCount }: { userId: string; planId: 'free' | 'pro', itemCount: number }) {
+export default function AddItemForm({ userId, planId, itemCount, onProductAdded }: { userId: string; planId: 'free' | 'pro', itemCount: number, onProductAdded: () => void }) {
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [fetchedDetails, setFetchedDetails] = useState<Partial<AddItemFormFetchedDetails> | null>(null);
@@ -118,7 +119,8 @@ export default function AddItemForm({ userId, planId, itemCount }: { userId: str
       imageHint: fetchedDetails.imageHint,
     };
     
-    addDocumentNonBlocking(itemsRef, newItem);
+    await addDoc(itemsRef, newItem);
+    onProductAdded(); // Trigger refetch
 
     setNewItemInfo({ itemNumber: newItemNumber, productTitle: newItem.productTitle });
     resetForm();

@@ -58,7 +58,7 @@ function DisabledMenuItem({ children, tooltip }: { children: React.ReactNode, to
   )
 }
 
-function ProductCard({ item, userId, planId }: { item: Item, userId: string, planId: 'free' | 'pro' }) {
+function ProductCard({ item, userId, planId, onProductDeleted }: { item: Item, userId: string, planId: 'free' | 'pro', onProductDeleted: () => void }) {
   const { toast } = useToast();
   
   const isLocked = planId === 'free' && item.itemNumber > FREE_PLAN_MANAGEABLE_LIMIT;
@@ -79,6 +79,7 @@ function ProductCard({ item, userId, planId }: { item: Item, userId: string, pla
       title: "Product Deleted",
       description: `Item #${item.itemNumber} has been permanently deleted.`
     });
+    onProductDeleted();
   };
 
   const handleCopyItemNumber = () => {
@@ -173,7 +174,7 @@ function ProductCard({ item, userId, planId }: { item: Item, userId: string, pla
 }
 
 
-export default function ItemsTable({ userId, searchTerm, items, planId }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro' }) {
+export default function ItemsTable({ userId, searchTerm, items, planId, onProductDeleted }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro', onProductDeleted: () => void }) {
   
   const sortedAndFilteredItems = useMemo(() => {
     if (!items) return [];
@@ -211,6 +212,7 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
           item={item} 
           userId={userId} 
           planId={planId}
+          onProductDeleted={onProductDeleted}
         />
       ))}
       {searchTerm && sortedAndFilteredItems.length === 0 && (

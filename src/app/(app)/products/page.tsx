@@ -20,7 +20,7 @@ import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { Zap } from 'lucide-react';
 import { useCollection } from '@/firebase/firestore/use-collection';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, getDocsFromServer } from 'firebase/firestore';
 import { db } from '@/firebase/client';
 import { Item } from '@/lib/types';
 import { useMemoFirebase } from '@/firebase/use-memo-firebase';
@@ -72,7 +72,7 @@ export default function ProductsPage() {
     return query(collection(db, 'users', user.uid, 'products'));
   }, [user]);
 
-  const { data: items, isLoading: areItemsLoading } = useCollection<Item>(itemsQuery);
+  const { data: items, isLoading: areItemsLoading, refetch } = useCollection<Item>(itemsQuery);
 
   const isLoading = isUserLoading || areItemsLoading;
 
@@ -99,7 +99,7 @@ export default function ProductsPage() {
       
       <PlanUsageIndicator planId={planId} itemCount={itemCount} />
 
-      <AddItemForm userId={user.uid} planId={planId} itemCount={itemCount} />
+      <AddItemForm userId={user.uid} planId={planId} itemCount={itemCount} onProductAdded={refetch} />
       
       <div className="space-y-4">
          <div className="relative">
@@ -117,6 +117,7 @@ export default function ProductsPage() {
             searchTerm={debouncedSearchTerm} 
             items={items}
             planId={planId}
+            onProductDeleted={refetch}
           />
       </div>
     </div>

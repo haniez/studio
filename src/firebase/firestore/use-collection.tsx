@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Query,
   onSnapshot,
@@ -8,7 +8,8 @@ import {
   FirestoreError,
   QuerySnapshot,
   CollectionReference,
-  limit
+  limit,
+  getDocsFromServer
 } from 'firebase/firestore';
 
 /** Utility type to add an 'id' field to a given type T. */
@@ -22,6 +23,7 @@ export interface UseCollectionResult<T> {
   data: WithId<T>[] | null; // Document data with ID, or null.
   isLoading: boolean;       // True if loading.
   error: FirestoreError | Error | null; // Error object, or null.
+  refetch: () => void;
 }
 
 /**
@@ -46,6 +48,29 @@ export function useCollection<T = any>(
   const [data, setData] = useState<StateDataType>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
+
+  const fetchData = useCallback(async (query: Query<DocumentData>) => {
+    setIsLoading(true);
+    try {
+      const snapshot = await getDocsFromServer(query);
+      const results: ResultItemType[] = [];
+      for (const doc of snapshot.docs) {
+        results.push({ ...(doc.data() as T), id: doc.id });
+      }
+      setData(results);
+      setError(null);
+    } catch (err) {
+      console.error("useCollection fetch error:", err);
+      if (err instanceof FirestoreError) {
+        setError(err);
+      } else {
+        setError(new Error('An unknown error occurred during data fetch.'));
+      }
+      setData(null);
+    } finally {
+        setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     // If the query/ref is null/undefined, we are in a waiting state.
@@ -80,6 +105,12 @@ export function useCollection<T = any>(
 
     return () => unsubscribe();
   }, [targetRefOrQuery]); // Re-run if the target query/reference changes.
+
+  const refetch = useCallback(() => {
+    if (targetRefOrQuery) {
+      fetchData(targetRefOrQuery);
+    }
+  }, [targetRefOrQuery, fetchData]);
   
-  return { data, isLoading, error };
+  return { data, isLoading, error, refetch };
 }

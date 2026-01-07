@@ -17,7 +17,7 @@ import type { UserProfile } from '@/lib/types';
 import { Item as ItemType } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
-import { Search, MessageCircleQuestion } from 'lucide-react';
+import { Search, MessageCircleQuestion, Lock } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -27,27 +27,37 @@ import { Separator } from '@/components/ui/separator';
 function SearchResultCard({ item }: { item: ItemType }) {
   const ctaLabel = `View on ${item.platform}`;
   const placeholderImage = 'https://picsum.photos/seed/1/600/400';
+  const trustMicrocopy = `Secure checkout handled by ${item.platform}.`;
 
   return (
     <Card className="overflow-hidden bg-background">
-      <CardContent className="p-4 sm:p-6 space-y-4">
-        <div className="aspect-video relative w-full bg-muted rounded-md overflow-hidden">
-             <Image
-                src={item.imageUrl || placeholderImage}
-                alt={item.productTitle || 'Product image'}
-                fill
-                className="object-cover"
-                data-ai-hint={item.imageHint}
-              />
-        </div>
-        <div className='text-center space-y-3'>
-            <p className="text-2xl font-bold">Item #{item.itemNumber}</p>
-            <p className="text-muted-foreground h-10">{item.productTitle}</p>
-            <Button asChild size="lg" className="w-full">
-            <a href={item.finalUrl} target="_blank" rel="noopener noreferrer">
-                {ctaLabel}
-            </a>
-            </Button>
+      <CardContent className="p-4 sm:p-5">
+        <div className="grid grid-cols-3 gap-4">
+          <div className="col-span-2 space-y-3 flex flex-col justify-center">
+            <div>
+              <p className="text-sm text-muted-foreground">Item #{item.itemNumber}</p>
+              <p className="text-lg font-semibold leading-snug line-clamp-2 h-[56px]">{item.productTitle}</p>
+            </div>
+            <div className="space-y-1">
+              <Button asChild size="lg" className="w-full">
+                <a href={item.finalUrl} target="_blank" rel="noopener noreferrer">
+                  {ctaLabel}
+                </a>
+              </Button>
+              <p className="text-xs text-muted-foreground text-center">{trustMicrocopy}</p>
+            </div>
+          </div>
+          <div className="col-span-1">
+            <div className="aspect-square relative w-full bg-muted rounded-md overflow-hidden">
+                <Image
+                    src={item.imageUrl || placeholderImage}
+                    alt={item.productTitle || 'Product image'}
+                    fill
+                    className="object-cover"
+                    data-ai-hint={item.imageHint}
+                />
+            </div>
+          </div>
         </div>
       </CardContent>
     </Card>

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, ShoppingCart, Copy, Zap, Info } from "lucide-react";
+import { Loader2, ShoppingCart, Copy, Zap, Info, Plus } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { collection, getDocs } from 'firebase/firestore';
@@ -16,11 +16,12 @@ import { Card, CardContent } from '../ui/card';
 import { Skeleton } from '../ui/skeleton';
 import { db } from '@/firebase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '../ui/dialog';
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { cn } from '@/lib/utils';
 
 type NewItemInfo = {
   itemNumber: number;
-  title: string;
+  productTitle: string;
 };
 
 const PLAN_LIMITS = {
@@ -98,7 +99,6 @@ export default function AddItemForm({ userId, planId, itemCount }: { userId: str
     
     const itemsRef = collection(db, 'users', userId, 'products');
 
-    // To get the next item number, we need to find the highest existing number.
     const itemsSnapshot = await getDocs(itemsRef);
     const maxItemNumber = itemsSnapshot.docs.reduce((max, doc) => {
         const item = doc.data() as Item;
@@ -120,8 +120,7 @@ export default function AddItemForm({ userId, planId, itemCount }: { userId: str
     
     addDocumentNonBlocking(itemsRef, newItem);
 
-    // Set info for dialog and reset form fields
-    setNewItemInfo({ itemNumber: newItemNumber, title: newItem.productTitle });
+    setNewItemInfo({ itemNumber: newItemNumber, productTitle: newItem.productTitle });
     resetForm();
   };
 
@@ -138,111 +137,122 @@ export default function AddItemForm({ userId, planId, itemCount }: { userId: str
   
   if (isAtLimit && planId === 'free') {
     return (
-       <Alert>
-        <Info className="h-4 w-4" />
-        <AlertTitle>You've reached your limit!</AlertTitle>
-        <AlertDescription className="space-y-4">
-          <p>The Free plan allows up to 10 products. To add more, please upgrade to Pro.</p>
-          <Button asChild>
-            <Link href="/billing">
-              <Zap className="mr-2 h-4 w-4" />
-              Upgrade to Pro
-            </Link>
-          </Button>
-        </AlertDescription>
-      </Alert>
+       <Card className="border-dashed bg-muted/20">
+         <CardContent className="p-6">
+            <div className="text-center">
+              <Info className="h-6 w-6 mx-auto text-muted-foreground mb-2" />
+              <p className="font-semibold">You've reached your product limit</p>
+              <p className="text-sm text-muted-foreground mt-1 mb-4">
+                The Free plan allows up to 10 products. To add more, please upgrade to Pro.
+              </p>
+              <Button asChild>
+                <Link href="/billing">
+                  <Zap className="mr-2 h-4 w-4" /> Upgrade to Pro
+                </Link>
+              </Button>
+            </div>
+          </CardContent>
+       </Card>
     )
   }
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        Paste a Shopee or Lazada affiliate link to automatically extract product details.
-      </p>
-      <div className="flex flex-col sm:flex-row gap-2">
-        <Input
-          id="url"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://shopee.com.my/your-affiliate-link..."
-          disabled={isLoading || !!fetchedDetails}
-          className='flex-1'
-        />
+    <Card className={cn(!fetchedDetails && "border-dashed bg-background")}>
+      <CardContent className="p-6 space-y-4">
+        
         {!fetchedDetails && (
-          <Button onClick={handleFetchDetails} disabled={isLoading || !url} className='w-full sm:w-32'>
-            {isLoading ? <Loader2 className="animate-spin" /> : 'Preview item'}
-          </Button>
-        )}
-      </div>
-
-      {isLoading && (
-        <Card>
-            <CardContent className='p-4'>
-                <div className="flex items-center space-x-4">
-                    <Skeleton className="h-12 w-12 rounded-md" />
-                    <div className="space-y-2">
-                        <Skeleton className="h-4 w-[250px]" />
-                        <Skeleton className="h-4 w-[200px]" />
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
-      )}
-
-      {fetchedDetails && (
-        <div className="space-y-4">
-          <Card>
-            <CardContent className="p-4 grid grid-cols-[auto_1fr] items-center gap-4">
-              {fetchedDetails.imageUrl && (
-                <Image
-                    src={fetchedDetails.imageUrl}
-                    alt={fetchedDetails.productTitle || 'Item'}
-                    width={48}
-                    height={48}
-                    className="rounded-md border bg-muted"
-                />
-              )}
-              <div className="min-w-0">
-                <p className="font-medium truncate">{fetchedDetails.productTitle}</p>
-                <p className="text-sm text-muted-foreground flex items-center gap-2">
-                  <ShoppingCart className="h-4 w-4" /> 
-                  {`CTA: Buy from ${fetchedDetails.platform || 'store'}`}
-                </p>
+           <div className='text-center'>
+            <div className="flex justify-center items-center mb-2">
+              <div className="flex items-center justify-center h-12 w-12 rounded-full bg-secondary">
+                <Plus className="h-6 w-6 text-muted-foreground" />
               </div>
-            </CardContent>
-          </Card>
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={resetForm}>Cancel</Button>
-            <Button onClick={handleConfirm}>Save item</Button>
-          </div>
-        </div>
-      )}
-
-      <Dialog open={!!newItemInfo} onOpenChange={(isOpen) => !isOpen && handleCloseDialog()}>
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>Item Added Successfully!</DialogTitle>
-                <DialogDescription>
-                    Your new item is now live. You can copy the item number to use in your posts.
-                </DialogDescription>
-            </DialogHeader>
-            <div className="bg-muted/50 rounded-lg p-4 space-y-2">
-                <p className="text-sm text-muted-foreground">Item Number</p>
-                <p className="text-2xl font-bold">#{newItemInfo?.itemNumber}</p>
-                <p className="text-sm text-muted-foreground truncate">{newItemInfo?.title}</p>
             </div>
-            <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between gap-2">
-                 <Button onClick={handleCopyItemNumber} variant="outline" className="w-full sm:w-auto">
-                    <Copy className="mr-2 h-4 w-4" />
-                    Copy #
-                </Button>
-                <Button onClick={handleCloseDialog} className="w-full sm:w-auto">
-                    Done
-                </Button>
-            </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            <h3 className="text-lg font-semibold">Add new product</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Paste an affiliate link (Shopee or Lazada) to get started.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2 max-w-lg mx-auto">
+              <Input
+                id="url"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="https://shopee.com.my/your-affiliate-link..."
+                disabled={isLoading}
+                className='flex-1'
+              />
+              <Button onClick={handleFetchDetails} disabled={isLoading || !url} className='w-full sm:w-auto'>
+                {isLoading ? <Loader2 className="animate-spin" /> : 'Add product'}
+              </Button>
+            </div>
+          </div>
+        )}
+        
+        {isLoading && (
+            <div className="flex items-center space-x-4">
+                <Skeleton className="h-12 w-12 rounded-md" />
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-[250px]" />
+                    <Skeleton className="h-4 w-[200px]" />
+                </div>
+            </div>
+        )}
 
-    </div>
+        {fetchedDetails && (
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Confirm New Product</h3>
+            <Card>
+              <CardContent className="p-4 grid grid-cols-[auto_1fr] items-center gap-4">
+                {fetchedDetails.imageUrl && (
+                  <Image
+                      src={fetchedDetails.imageUrl}
+                      alt={fetchedDetails.productTitle || 'Item'}
+                      width={48}
+                      height={48}
+                      className="rounded-md border bg-muted"
+                  />
+                )}
+                <div className="min-w-0">
+                  <p className="font-medium truncate">{fetchedDetails.productTitle}</p>
+                  <p className="text-sm text-muted-foreground flex items-center gap-2">
+                    <ShoppingCart className="h-4 w-4" /> 
+                    {`CTA: Buy from ${fetchedDetails.platform || 'store'}`}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={resetForm}>Cancel</Button>
+              <Button onClick={handleConfirm}>Save product</Button>
+            </div>
+          </div>
+        )}
+
+        <Dialog open={!!newItemInfo} onOpenChange={(isOpen) => !isOpen && handleCloseDialog()}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>Product Added Successfully!</DialogTitle>
+                  <DialogDescription>
+                      Your new product is now live. You can copy the item number to use in your posts.
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+                  <p className="text-sm text-muted-foreground">Item Number</p>
+                  <p className="text-2xl font-bold">#{newItemInfo?.itemNumber}</p>
+                  <p className="text-sm text-muted-foreground truncate">{newItemInfo?.productTitle}</p>
+              </div>
+              <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between gap-2">
+                   <Button onClick={handleCopyItemNumber} variant="outline" className="w-full sm:w-auto">
+                      <Copy className="mr-2 h-4 w-4" />
+                      Copy #
+                  </Button>
+                  <Button onClick={handleCloseDialog} className="w-full sm:w-auto">
+                      Done
+                  </Button>
+              </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+      </CardContent>
+    </Card>
   );
 }

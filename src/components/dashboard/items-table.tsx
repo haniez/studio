@@ -17,7 +17,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
 const FREE_PLAN_MANAGEABLE_LIMIT = 10;
 
-function DeleteConfirmationDialog({ onConfirm, children }: { onConfirm: () => void, children: React.ReactNode }) {
+function DeleteConfirmationDialog({ onConfirm, children }: { onConfirm: () => void, children: React.React.Node }) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -27,7 +27,7 @@ function DeleteConfirmationDialog({ onConfirm, children }: { onConfirm: () => vo
         <AlertDialogHeader>
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete your item.
+            This action cannot be undone. This will permanently delete your product.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -58,23 +58,25 @@ function DisabledMenuItem({ children, tooltip }: { children: React.ReactNode, to
   )
 }
 
-function ItemRow({ item, userId, planId }: { item: Item, userId: string, planId: 'free' | 'pro' }) {
+function ProductCard({ item, userId, planId }: { item: Item, userId: string, planId: 'free' | 'pro' }) {
   const { toast } = useToast();
   
   const isLocked = planId === 'free' && item.itemNumber > FREE_PLAN_MANAGEABLE_LIMIT;
 
-  const handleStatusChange = async (newStatus: boolean) => {
+  const handleStatusChange = async () => {
     if (isLocked) return;
     const itemRef = doc(db, 'users', userId, 'products', item.id);
-    const updateData: { isActive: boolean } = { isActive: newStatus };
-    await updateDoc(itemRef, updateData);
+    await updateDoc(itemRef, { isActive: !item.isActive });
+    toast({
+      title: item.isActive ? "Product Archived" : "Product Activated",
+    });
   };
   
   const handleDelete = async () => {
     const itemRef = doc(db, 'users', userId, 'products', item.id);
     await deleteDoc(itemRef);
     toast({
-      title: "Item Deleted",
+      title: "Product Deleted",
       description: `Item #${item.itemNumber} has been permanently deleted.`
     });
   };
@@ -82,8 +84,7 @@ function ItemRow({ item, userId, planId }: { item: Item, userId: string, planId:
   const handleCopyItemNumber = () => {
     navigator.clipboard.writeText(String(item.itemNumber));
     toast({
-      title: "Copied!",
-      description: `Item #${item.itemNumber} copied to clipboard.`
+      title: "Item number copied",
     });
   };
 
@@ -91,13 +92,13 @@ function ItemRow({ item, userId, planId }: { item: Item, userId: string, planId:
     if (isLocked) {
       return (
         <DisabledMenuItem tooltip="Upgrade to Pro to manage this product">
-          <Archive className="mr-2 h-4 w-4" />
-          <span>Archive</span>
+          {item.isActive ? <Archive className="mr-2 h-4 w-4" /> : <ArchiveRestore className="mr-2 h-4 w-4" />}
+          <span>{item.isActive ? 'Archive' : 'Activate'}</span>
         </DisabledMenuItem>
       );
     }
     return (
-      <DropdownMenuItem onClick={() => handleStatusChange(!item.isActive)}>
+      <DropdownMenuItem onClick={handleStatusChange}>
         {item.isActive ? (
           <>
             <Archive className="mr-2 h-4 w-4" />
@@ -106,7 +107,7 @@ function ItemRow({ item, userId, planId }: { item: Item, userId: string, planId:
         ) : (
           <>
             <ArchiveRestore className="mr-2 h-4 w-4" />
-            <span>Unarchive</span>
+            <span>Activate</span>
           </>
         )}
       </DropdownMenuItem>
@@ -140,7 +141,7 @@ function ItemRow({ item, userId, planId }: { item: Item, userId: string, planId:
         <div className="flex items-center justify-between">
             <Button variant="ghost" className="h-auto p-1 text-sm text-muted-foreground hover:bg-muted" onClick={handleCopyItemNumber}>
                 <Copy className="mr-2 h-3 w-3" />
-                Copy Item #{item.itemNumber}
+                Item #{item.itemNumber}
             </Button>
             <div className="flex items-center gap-2">
                  <DropdownMenu>
@@ -158,7 +159,10 @@ function ItemRow({ item, userId, planId }: { item: Item, userId: string, planId:
                         <ArchiveMenuItem />
                         <DropdownMenuSeparator />
                         <DeleteConfirmationDialog onConfirm={handleDelete}>
-                            <div className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors text-destructive focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+                            <div className={cn(
+                                "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors text-destructive focus:bg-accent focus:text-accent-foreground",
+                                isLocked && "opacity-50 cursor-not-allowed"
+                                )}>
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 <span>Delete</span>
                             </div>
@@ -192,41 +196,35 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
   }, [items, searchTerm]);
 
   if (!items) {
-    return <div className="text-center p-8">Loading items...</div>;
+    return null; // The loading state is handled by the parent page
   }
 
   if (items.length === 0) {
     return (
-      <Card>
-        <CardContent className="text-center text-muted-foreground p-8 rounded-md min-h-48 flex flex-col justify-center items-center">
-            <p className="font-medium">No items yet.</p>
-            <p className="text-sm">Paste a Shopee or Lazada link to add your first product.</p>
-        </CardContent>
-      </Card>
+      <div className="text-center text-muted-foreground p-8 min-h-48 flex flex-col justify-center items-center">
+          {/* This state is handled by the AddItemForm now */}
+      </div>
     );
   }
-
-  if (searchTerm && sortedAndFilteredItems.length === 0) {
-     return (
-       <Card>
-        <CardContent className="text-center text-muted-foreground p-8 rounded-md min-h-48 flex flex-col justify-center items-center">
-            <p className="font-medium">No items found.</p>
-            <p className="text-sm">Your search for "{searchTerm}" did not match any items.</p>
-        </CardContent>
-       </Card>
-    );
-  }
-
+  
   return (
     <div className="space-y-4">
       {sortedAndFilteredItems.map((item) => (
-        <ItemRow 
+        <ProductCard 
           key={item.id} 
           item={item} 
           userId={userId} 
           planId={planId}
         />
       ))}
+      {searchTerm && sortedAndFilteredItems.length === 0 && (
+         <Card>
+            <CardContent className="text-center text-muted-foreground p-8 rounded-md min-h-48 flex flex-col justify-center items-center">
+                <p className="font-medium">No products found.</p>
+                <p className="text-sm">Your search for "{searchTerm}" did not match any products.</p>
+            </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

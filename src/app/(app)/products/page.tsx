@@ -18,7 +18,7 @@ import { Search } from 'lucide-react';
 import { useDebounce } from '@/hooks/use-debounce';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Zap } from 'lucide-react';
+import { Zap } from 'lucide-react';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { collection, query } from 'firebase/firestore';
 import { db } from '@/firebase/client';
@@ -99,14 +99,7 @@ export default function ProductsPage() {
       
       <PlanUsageIndicator planId={planId} itemCount={itemCount} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Add New Item</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AddItemForm userId={user.uid} planId={planId} itemCount={itemCount} />
-        </CardContent>
-      </Card>
+      <AddItemForm userId={user.uid} planId={planId} itemCount={itemCount} />
       
       <div className="space-y-4">
          <div className="relative">

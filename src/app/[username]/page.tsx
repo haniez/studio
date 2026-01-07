@@ -122,15 +122,12 @@ export default function UserPublicPage() {
     if (!search || !allItems) {
         return [];
     }
-    const lowercasedSearch = search.toLowerCase().trim();
-    if (!lowercasedSearch) return [];
+    const searchNumber = search.replace('#', '').trim();
+    if (!searchNumber) return [];
 
     return allItems.filter(item => {
-        const itemNumMatch = String(item.itemNumber) === lowercasedSearch.replace('#', '');
-        const titleMatch = item.title.toLowerCase().includes(lowercasedSearch);
-        const platformMatch = item.platform.toLowerCase().includes(lowercasedSearch);
-        return itemNumMatch || titleMatch || platformMatch;
-    }).sort((a,b) => a.itemNumber - b.itemNumber);
+        return String(item.itemNumber) === searchNumber;
+    });
 
   }, [search, allItems]);
 
@@ -173,7 +170,7 @@ export default function UserPublicPage() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
                     type="search"
-                    placeholder="Search by item #, product name, or platform..."
+                    placeholder="Search by item number..."
                     className="w-full pl-10 text-lg py-7 text-center font-semibold"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}

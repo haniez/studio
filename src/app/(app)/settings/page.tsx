@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -55,7 +56,7 @@ function UsernameFeedback({ status, username }: { status: string; username: stri
   switch (status) {
     case UsernameStatus.CHECKING:
       return <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Checking...</p>;
-    case Username_Status.AVAILABLE:
+    case UsernameStatus.AVAILABLE:
       return <p className="text-sm text-green-600 flex items-center gap-2"><Check className="h-4 w-4" /> Username is available</p>;
     case UsernameStatus.UNAVAILABLE:
       return <p className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="h-4 w-4" /> This username is already taken</p>;
@@ -147,9 +148,10 @@ export default function SettingsPage() {
     setUsernameStatus(docSnap.exists() ? UsernameStatus.UNAVAILABLE : UsernameStatus.AVAILABLE);
   }, [userProfile]);
 
-  useEffect(() => {
-    checkUsername(debouncedUsername);
-  }, [debouncedUsername, checkUsername]);
+  // // ❌ COMMENT OUT EVERYTHING LIKE THIS
+  // useEffect(() => {
+  //   checkUsername(debouncedUsername);
+  // }, [debouncedUsername, checkUsername]);
   
   // Validate image URL and show preview
   const checkImage = (url: string) => {
@@ -255,7 +257,7 @@ export default function SettingsPage() {
     );
   }
   
-  const canSave = isDirty && !isSaving && (usernameStatus === UsernameStatus.AVAILABLE || usernameStatus === UsernameStatus.SAME);
+  const canSave = isDirty && (usernameStatus === UsernameStatus.AVAILABLE || usernameStatus === UsernameStatus.SAME);
   const bioLength = bio.length;
   const isNearBioLimit = bioLength > BIO_MAX_LENGTH - 20;
 

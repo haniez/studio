@@ -162,7 +162,7 @@ export default function UserPublicPage() {
           <div className="space-y-12">
             <div className="text-center space-y-2">
               <h2 className="text-2xl sm:text-3xl font-bold">Enter the item number given by the seller</h2>
-              <p className="text-muted-foreground">Example: Item No. 10</p>
+              <p className="text-muted-foreground">Example: 10</p>
             </div>
 
             <div className="space-y-2">

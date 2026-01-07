@@ -17,10 +17,11 @@ import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { Zap } from 'lucide-react';
 import { useCollection } from '@/firebase/firestore/use-collection';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, doc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/firebase/client';
 import { Item } from '@/lib/types';
 import { useMemoFirebase } from '@/firebase/use-memo-firebase';
+import { useToast } from '@/hooks/use-toast';
 
 const PLAN_LIMITS = {
   free: 10,
@@ -59,6 +60,7 @@ function PlanUsageIndicator({ planId, itemCount }: { planId: 'free' | 'pro', ite
 
 export default function ProductsPage() {
   const { user, userProfile, isUserLoading } = useUser();
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
@@ -67,9 +69,29 @@ export default function ProductsPage() {
     return query(collection(db, 'users', user.uid, 'products'));
   }, [user]);
 
-  const { data: items, isLoading: areItemsLoading, refetch } = useCollection<Item>(itemsQuery);
+  const { data: items, isLoading: areItemsLoading } = useCollection<Item>(itemsQuery);
 
   const isLoading = isUserLoading || areItemsLoading;
+
+  const handleProductDeleted = async (productId: string, itemNumber: number) => {
+    if (!user) return;
+    const itemRef = doc(db, 'users', user.uid, 'products', productId);
+    try {
+      await deleteDoc(itemRef);
+      toast({
+        title: "Product Deleted",
+        description: `Item #${itemNumber} has been permanently deleted.`
+      });
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      toast({
+        variant: "destructive",
+        title: "Error Deleting Product",
+        description: "Could not delete the product. Please try again."
+      });
+    }
+  };
+
 
   if (isLoading || !user || !userProfile || !items) {
     return (
@@ -94,7 +116,7 @@ export default function ProductsPage() {
       
       <PlanUsageIndicator planId={planId} itemCount={itemCount} />
 
-      <AddItemForm userId={user.uid} planId={planId} onProductAdded={refetch} itemCount={itemCount} />
+      <AddItemForm userId={user.uid} planId={planId} itemCount={itemCount} />
       
       <div className="space-y-4">
          <div className="relative">
@@ -112,6 +134,7 @@ export default function ProductsPage() {
             searchTerm={debouncedSearchTerm} 
             items={items}
             planId={planId}
+            onProductDeleted={handleProductDeleted}
           />
       </div>
     </div>

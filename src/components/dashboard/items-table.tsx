@@ -15,7 +15,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-function DeleteConfirmationDialog({ onConfirm, children }: { onConfirm: () => void, children: React.React.Node }) {
+function DeleteConfirmationDialog({ onConfirm, children }: { onConfirm: () => void, children: React.ReactNode }) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -56,7 +56,7 @@ function DisabledMenuItem({ children, tooltip }: { children: React.ReactNode, to
   )
 }
 
-function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, isLocked: boolean }) {
+function ProductCard({ item, userId, isLocked, onProductDeleted }: { item: Item, userId: string, isLocked: boolean, onProductDeleted: (productId: string, itemNumber: number) => void }) {
   const { toast } = useToast();
   
   const handleStatusChange = async () => {
@@ -66,16 +66,6 @@ function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, i
     toast({
       title: item.isActive ? "Product Archived" : "Product Activated",
     });
-  };
-  
-  const handleDelete = async () => {
-    const itemRef = doc(db, 'users', userId, 'products', item.id);
-    await deleteDoc(itemRef);
-    toast({
-      title: "Product Deleted",
-      description: `Item #${item.itemNumber} has been permanently deleted.`
-    });
-    // The onSnapshot listener in the parent's useCollection hook will handle the UI update.
   };
 
   const handleCopyItemNumber = () => {
@@ -151,7 +141,7 @@ function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, i
                     <DropdownMenuContent align="end">
                         <ArchiveMenuItem />
                         <DropdownMenuSeparator />
-                        <DeleteConfirmationDialog onConfirm={handleDelete}>
+                        <DeleteConfirmationDialog onConfirm={() => onProductDeleted(item.id, item.itemNumber)}>
                              <div className={cn(
                                 "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors text-destructive focus:bg-accent focus:text-accent-foreground"
                                 )}>
@@ -169,7 +159,7 @@ function ProductCard({ item, userId, isLocked }: { item: Item, userId: string, i
 }
 
 
-export default function ItemsTable({ userId, searchTerm, items, planId }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro' }) {
+export default function ItemsTable({ userId, searchTerm, items, planId, onProductDeleted }: { userId: string, searchTerm?: string, items: Item[], planId: 'free' | 'pro', onProductDeleted: (productId: string, itemNumber: number) => void }) {
   const FREE_PLAN_MANAGEABLE_LIMIT = 10;
   
   const sortedItems = useMemo(() => {
@@ -221,6 +211,7 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
             item={item} 
             userId={userId}
             isLocked={isLocked}
+            onProductDeleted={onProductDeleted}
           />
         );
       })}

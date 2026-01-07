@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Loader2, ShoppingCart, Copy, Zap, Info, Plus } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { collection, getDocs, query, addDoc } from 'firebase/firestore';
+import { collection, getDocs, query, addDoc, onSnapshot } from 'firebase/firestore';
 import { extractProductDetails } from '@/ai/flows/extract-product-details';
 import imageData from '@/lib/placeholder-images.json';
 import { Card, CardContent } from '../ui/card';
@@ -16,6 +16,8 @@ import { Skeleton } from '../ui/skeleton';
 import { db } from '@/firebase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '../ui/dialog';
 import { cn } from '@/lib/utils';
+import { useCollection } from '@/firebase/firestore/use-collection';
+import { useMemoFirebase } from '@/firebase/use-memo-firebase';
 
 type NewItemInfo = {
   itemNumber: number;
@@ -27,7 +29,7 @@ const PLAN_LIMITS = {
   pro: 500,
 };
 
-export default function AddItemForm({ userId, planId, onProductAdded, itemCount }: { userId: string; planId: 'free' | 'pro', onProductAdded: () => void, itemCount: number }) {
+export default function AddItemForm({ userId, planId, itemCount }: { userId: string; planId: 'free' | 'pro', itemCount: number }) {
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [fetchedDetails, setFetchedDetails] = useState<Partial<AddItemFormFetchedDetails> | null>(null);
@@ -118,7 +120,6 @@ export default function AddItemForm({ userId, planId, onProductAdded, itemCount 
     };
     
     await addDoc(itemsRef, newItem);
-    onProductAdded(); // Trigger refetch on the parent page to update the main list
 
     setNewItemInfo({ itemNumber: newItemNumber, productTitle: newItem.productTitle });
     resetForm();

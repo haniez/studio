@@ -152,10 +152,6 @@ function ProductCard({ item, userId, planId }: { item: Item, userId: string, pla
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                         <DropdownMenuItem onClick={handleCopyItemNumber}>
-                            <Copy className="mr-2 h-4 w-4" />
-                            <span>Copy item number</span>
-                        </DropdownMenuItem>
                         <ArchiveMenuItem />
                         <DropdownMenuSeparator />
                         <DeleteConfirmationDialog onConfirm={handleDelete}>

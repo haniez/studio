@@ -128,21 +128,32 @@ export default function UserPublicPage() {
         );
     }
 
-    // If search is not a number, query for featured items
+    // If no search, fetch all active items to filter for featured on the client
     return query(
       collection(db, `users/${userProfile.id}/products`),
-      where('isFeatured', '==', true),
       where('isActive', '==', true),
-      orderBy('itemNumber', 'asc'),
-      limit(3)
+      orderBy('itemNumber', 'asc')
     );
   }, [userProfile, search]);
 
   const { data: items, isLoading: isLoadingItems } = useCollection<Item>(itemsQuery);
   
-  const isSearching = search.trim().length > 0;
-  const searchResult = useMemo(() => isSearching ? (items?.[0] ?? null) : null, [isSearching, items]);
-  const featuredItems = useMemo(() => !isSearching ? (items ?? []) : [], [isSearching, items]);
+  const isSearching = search.trim().length > 0 && !isNaN(parseInt(search.trim().replace('#',''),10));
+  
+  const searchResult = useMemo(() => {
+      if (isSearching && items?.length === 1) {
+        return items[0];
+      }
+      return null;
+  }, [isSearching, items]);
+
+  const featuredItems = useMemo(() => {
+      if (!isSearching && items) {
+        return items.filter(item => item.isFeatured).slice(0, 3);
+      }
+      return [];
+  }, [isSearching, items]);
+
 
   const userInitial = userProfile?.displayName?.charAt(0).toUpperCase() || '?';
 
@@ -230,7 +241,7 @@ export default function UserPublicPage() {
                         <Card key={item.id} className="bg-muted/50">
                            <CardContent className="p-4">
                              <FeaturedItemButton item={item} onSelect={handleFeatureSelect} />
-                           </CardContent>
+                           </Cell>
                         </Card>
                       ))}
                     </div>

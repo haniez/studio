@@ -6,10 +6,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, ShoppingCart, Zap, Info, Plus } from "lucide-react";
+import { Loader2, ShoppingCart, Info, Plus } from "lucide-react";
 import type { Item, AddItemFormFetchedDetails } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { collection, getDocs, addDoc } from 'firebase/firestore';
+import { collection, getDocs, addDoc, query, orderBy, limit } from 'firebase/firestore';
 import { extractProductDetails } from '@/ai/flows/extract-product-details';
 import imageData from '@/lib/placeholder-images.json';
 import { Card, CardContent } from '../ui/card';
@@ -17,7 +17,7 @@ import { Skeleton } from '../ui/skeleton';
 import { db } from '@/firebase/client';
 import { cn } from '@/lib/utils';
 
-export default function AddItemForm({ userId, isLocked }: { userId: string; isLocked: boolean }) {
+export default function AddItemForm({ userId }: { userId: string; }) {
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [fetchedDetails, setFetchedDetails] = useState<Partial<AddItemFormFetchedDetails> | null>(null);
@@ -79,16 +79,14 @@ export default function AddItemForm({ userId, isLocked }: { userId: string; isLo
   };
 
   const handleConfirm = async () => {
-    if (!fetchedDetails || !userId || !fetchedDetails.productTitle || isLocked) return;
+    if (!fetchedDetails || !userId || !fetchedDetails.productTitle) return;
     
     const itemsRef = collection(db, 'users', userId, 'products');
 
     // This fetch is needed just before adding to get the absolute latest item number.
-    const itemsSnapshot = await getDocs(itemsRef);
-    const maxItemNumber = itemsSnapshot.docs.reduce((max, doc) => {
-        const item = doc.data() as Item;
-        return item.itemNumber > max ? item.itemNumber : max;
-    }, 0);
+    const q = query(itemsRef, orderBy('itemNumber', 'desc'), limit(1));
+    const itemsSnapshot = await getDocs(q);
+    const maxItemNumber = itemsSnapshot.empty ? 0 : (itemsSnapshot.docs[0].data() as Item).itemNumber;
     const newItemNumber = maxItemNumber + 1;
     
     const newItem: Omit<Item, 'id'> = {
@@ -110,27 +108,6 @@ export default function AddItemForm({ userId, isLocked }: { userId: string; isLo
     });
     resetForm();
   };
-  
-  if (isLocked) {
-    return (
-       <Card className="border-dashed bg-muted/20">
-         <CardContent className="p-6">
-            <div className="text-center">
-              <Info className="h-6 w-6 mx-auto text-muted-foreground mb-2" />
-              <p className="font-semibold">You've reached your product limit</p>
-              <p className="text-sm text-muted-foreground mt-1 mb-4">
-                The Free plan allows up to 10 products. To add more, please upgrade to Pro.
-              </p>
-              <Button asChild>
-                <Link href="/billing">
-                  <Zap className="mr-2 h-4 w-4" /> Upgrade to Pro
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-       </Card>
-    )
-  }
 
   return (
     <Card className={cn(!fetchedDetails && "border-dashed bg-background")}>

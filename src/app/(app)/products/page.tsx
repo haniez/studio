@@ -62,7 +62,7 @@ export default function ProductsPage() {
 
     const q = query(
       collection(db, 'users', user.uid, 'products'),
-      orderBy('itemNumber', 'asc')
+      orderBy('itemNumber', 'desc')
     );
 
     const unsubscribe = onSnapshot(

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import {
   collection,
@@ -15,8 +15,9 @@ import type { Item } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Trash2, Loader2, ShoppingCart } from 'lucide-react';
+import { Trash2, Loader2, ShoppingCart, Search } from 'lucide-react';
 import AddItemForm from '@/components/dashboard/add-item-form';
+import { Input } from '@/components/ui/input';
 
 function ProductCard({
   item,
@@ -53,6 +54,7 @@ export default function ProductsPage() {
   const [products, setProducts] = useState<Item[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     if (!user?.uid) {
@@ -96,6 +98,16 @@ export default function ProductsPage() {
     }
   };
 
+  const filteredProducts = useMemo(() => {
+    if (!searchQuery) {
+      return products;
+    }
+    return products.filter((product) =>
+      product.productTitle.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [products, searchQuery]);
+
+
   if (isLoading) {
     return (
       <div className="space-y-8">
@@ -113,12 +125,23 @@ export default function ProductsPage() {
           Add and manage your item numbers and affiliate links.
         </p>
       </div>
+      
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+        <Input
+          type="search"
+          placeholder="Search by product name..."
+          className="w-full pl-10"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+      </div>
 
       <AddItemForm userId={user?.uid!} />
 
       <div className="space-y-4">
-        {products.length > 0 ? (
-          products.map((item) => (
+        {filteredProducts.length > 0 ? (
+          filteredProducts.map((item) => (
             <ProductCard
               key={item.id}
               item={item}
@@ -130,9 +153,9 @@ export default function ProductsPage() {
           <Card>
             <CardContent className="text-center text-muted-foreground p-8 rounded-md min-h-48 flex flex-col justify-center items-center">
               <ShoppingCart className="h-10 w-10 mb-4" />
-              <p className="font-medium">You haven't added any products yet.</p>
+              <p className="font-medium">{searchQuery ? "No products found" : "You haven't added any products yet."}</p>
               <p className="text-sm">
-                Once you add a product, it will show up here.
+                {searchQuery ? "Try a different search term." : "Once you add a product, it will show up here."}
               </p>
             </CardContent>
           </Card>

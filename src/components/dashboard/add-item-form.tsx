@@ -14,13 +14,7 @@ import imageData from '@/lib/placeholder-images.json';
 import { Card, CardContent } from '../ui/card';
 import { Skeleton } from '../ui/skeleton';
 import { db } from '@/firebase/client';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '../ui/dialog';
 import { cn } from '@/lib/utils';
-
-type NewItemInfo = {
-  itemNumber: number;
-  productTitle: string;
-};
 
 const PLAN_LIMITS = {
   free: 10,
@@ -32,7 +26,6 @@ export default function AddItemForm({ userId, planId, itemCount }: { userId: str
   const [isLoading, setIsLoading] = useState(false);
   const [fetchedDetails, setFetchedDetails] = useState<Partial<AddItemFormFetchedDetails> | null>(null);
   const { toast } = useToast();
-  const [newItemInfo, setNewItemInfo] = useState<NewItemInfo | null>(null);
 
   const limit = PLAN_LIMITS[planId];
   const isAtLimit = itemCount >= limit;
@@ -118,20 +111,11 @@ export default function AddItemForm({ userId, planId, itemCount }: { userId: str
     };
     
     await addDoc(itemsRef, newItem);
-
-    setNewItemInfo({ itemNumber: newItemNumber, productTitle: newItem.productTitle });
+    toast({
+        title: `Product #${newItemNumber} Added`,
+        description: fetchedDetails.productTitle,
+    });
     resetForm();
-  };
-
-  const handleCloseDialog = () => {
-    setNewItemInfo(null);
-  };
-
-  const handleCopyItemNumber = () => {
-    if (newItemInfo) {
-        navigator.clipboard.writeText(String(newItemInfo.itemNumber));
-        toast({ title: `Copied #${newItemInfo.itemNumber} to clipboard!` });
-    }
   };
   
   if (isAtLimit && planId === 'free') {
@@ -225,32 +209,6 @@ export default function AddItemForm({ userId, planId, itemCount }: { userId: str
             </div>
           </div>
         )}
-
-        <Dialog open={!!newItemInfo} onOpenChange={(isOpen) => !isOpen && handleCloseDialog()}>
-          <DialogContent>
-              <DialogHeader>
-                  <DialogTitle>Product Added Successfully!</DialogTitle>
-                  <DialogDescription>
-                      Your new product is now live. You can copy the item number to use in your posts.
-                  </DialogDescription>
-              </DialogHeader>
-              <div className="bg-muted/50 rounded-lg p-4 space-y-2">
-                  <p className="text-sm text-muted-foreground">Item Number</p>
-                  <p className="text-2xl font-bold">#{newItemInfo?.itemNumber}</p>
-                  <p className="text-sm text-muted-foreground truncate">{newItemInfo?.productTitle}</p>
-              </div>
-              <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between gap-2">
-                   <Button onClick={handleCopyItemNumber} variant="outline" className="w-full sm:w-auto">
-                      <Copy className="mr-2 h-4 w-4" />
-                      Copy #
-                  </Button>
-                  <Button onClick={handleCloseDialog} className="w-full sm:w-auto">
-                      Done
-                  </Button>
-              </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
       </CardContent>
     </Card>
   );

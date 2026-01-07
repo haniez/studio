@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from "@/firebase/client";
 import { useToast } from '@/hooks/use-toast';
@@ -80,7 +80,7 @@ function ProductCard({
   userId: string, 
   isLocked: boolean,
   isDeleting: boolean,
-  onDelete: () => Promise<void>
+  onDelete: () => void
 }) {
   const { toast } = useToast();
   
@@ -179,35 +179,6 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
   const { toast } = useToast();
   const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
   
-  const sortedItems = useMemo(() => {
-    if (!items) return [];
-    return [...items].sort((a, b) => a.itemNumber - b.itemNumber);
-  }, [items]);
-  
-  const filteredItems = useMemo(() => {
-    if (!sortedItems) return [];
-
-    return sortedItems.filter(item => {
-        if (!searchTerm) return true;
-        const lowercasedSearchTerm = searchTerm.toLowerCase();
-        return (
-            String(item.itemNumber).includes(lowercasedSearchTerm) ||
-            item.productTitle?.toLowerCase().includes(lowercasedSearchTerm) ||
-            item.platform.toLowerCase().includes(lowercasedSearchTerm)
-        );
-    });
-
-  }, [sortedItems, searchTerm]);
-
-  const manageableItemNumberLimit = useMemo(() => {
-    const FREE_PLAN_MANAGEABLE_LIMIT = 10;
-    if (planId !== 'free' || sortedItems.length <= FREE_PLAN_MANAGEABLE_LIMIT) {
-      return Infinity; 
-    }
-    // Return the itemNumber of the 10th item
-    return sortedItems[FREE_PLAN_MANAGEABLE_LIMIT - 1].itemNumber;
-  }, [sortedItems, planId]);
-  
   const handleDelete = async (itemId: string, itemNumber: number) => {
     const docRef = doc(db, 'users', userId, 'products', itemId);
     setIsDeletingId(itemId);
@@ -245,6 +216,26 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
   if (items.length === 0 && !searchTerm) {
     return <EmptyState />;
   }
+
+  const sortedItems = [...items].sort((a, b) => a.itemNumber - b.itemNumber);
+  
+  const filteredItems = sortedItems.filter(item => {
+      if (!searchTerm) return true;
+      const lowercasedSearchTerm = searchTerm.toLowerCase();
+      return (
+          String(item.itemNumber).includes(lowercasedSearchTerm) ||
+          item.productTitle?.toLowerCase().includes(lowercasedSearchTerm) ||
+          item.platform.toLowerCase().includes(lowercasedSearchTerm)
+      );
+  });
+
+  const manageableItemNumberLimit = (() => {
+    const FREE_PLAN_MANAGEABLE_LIMIT = 10;
+    if (planId !== 'free' || sortedItems.length <= FREE_PLAN_MANAGEABLE_LIMIT) {
+      return Infinity; 
+    }
+    return sortedItems[FREE_PLAN_MANAGEABLE_LIMIT - 1].itemNumber;
+  })();
   
   return (
     <div className="space-y-4">

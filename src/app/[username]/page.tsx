@@ -172,7 +172,7 @@ export default function UserPublicPage() {
         {userProfile && (
           <div className="space-y-6">
             <div className="text-center space-y-2">
-              <h2 className="text-2xl sm:text-3xl font-bold">Enter the item number given by the seller</h2>
+              <h2 className="text-2xl sm:text-3xl font-bold">Enter item number from seller</h2>
               <p className="text-muted-foreground">Example: 10</p>
             </div>
 

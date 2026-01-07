@@ -199,6 +199,10 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
     }
   };
 
+  if (!items) {
+    return <EmptyState />;
+  }
+
   const sortedItems = [...items].sort((a, b) => a.itemNumber - b.itemNumber);
   
   const filteredItems = sortedItems.filter(item => {
@@ -214,13 +218,13 @@ export default function ItemsTable({ userId, searchTerm, items, planId }: { user
   if (items.length === 0 && !searchTerm) {
     return <EmptyState />;
   }
-
+  
   const manageableItemNumberLimit = (() => {
     const FREE_PLAN_MANAGEABLE_LIMIT = 10;
-    if (planId !== 'free' || sortedItems.length <= FREE_PLAN_MANAGEABLE_LIMIT) {
+    // Ensure sortedItems exists and has items before trying to access it
+    if (planId !== 'free' || !sortedItems || sortedItems.length <= FREE_PLAN_MANAGEABLE_LIMIT) {
       return Infinity; 
     }
-    // This logic relies on the array being sorted by itemNumber
     return sortedItems[FREE_PLAN_MANAGEABLE_LIMIT - 1].itemNumber;
   })();
   

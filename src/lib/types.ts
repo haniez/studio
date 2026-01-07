@@ -8,6 +8,7 @@ export type Item = {
   finalUrl: string;
   platform: 'Shopee' | 'Lazada' | 'TikTok Shop' | 'Other';
   isActive: boolean;
+  isFeatured?: boolean;
   imageUrl?: string | null;
   imageHint?: string;
   clickThroughRate?: number;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from "@/firebase/client";
 import { useToast } from '@/hooks/use-toast';
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Trash2, Archive, ArchiveRestore, MoreVertical, Copy, Lock, Zap } from "lucide-react";
+import { Trash2, Archive, ArchiveRestore, MoreVertical, Copy, Lock } from "lucide-react";
 import { Card, CardContent } from "../ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
@@ -66,7 +66,6 @@ function ProductCard({ item, userId, onProductDeleted, isLocked }: { item: Item,
     toast({
       title: item.isActive ? "Product Archived" : "Product Activated",
     });
-    onProductDeleted(); // Refetch to ensure list state is fresh
   };
   
   const handleDelete = async () => {
@@ -76,7 +75,7 @@ function ProductCard({ item, userId, onProductDeleted, isLocked }: { item: Item,
       title: "Product Deleted",
       description: `Item #${item.itemNumber} has been permanently deleted.`
     });
-    onProductDeleted();
+    // The onSnapshot listener in useCollection will handle the UI update.
   };
 
   const handleCopyItemNumber = () => {
@@ -189,15 +188,11 @@ export default function ItemsTable({ userId, searchTerm, items, planId, onProduc
     return filtered.sort((a, b) => b.itemNumber - a.itemNumber);
   }, [items, searchTerm]);
 
-  // For free plans, determine which items are locked.
-  // Locked items are any beyond the first 10, sorted by item number.
   const manageableItemNumberLimit = useMemo(() => {
     if (planId !== 'free' || items.length <= FREE_PLAN_MANAGEABLE_LIMIT) {
-      return Infinity; // Pro plan or under limit, so no items are locked
+      return Infinity; 
     }
-    // Sort all items by itemNumber to find the 10th oldest
     const allSortedItems = [...items].sort((a, b) => a.itemNumber - b.itemNumber);
-    // The limit is the item number of the 10th item.
     return allSortedItems[FREE_PLAN_MANAGEABLE_LIMIT - 1].itemNumber;
   }, [items, planId]);
 

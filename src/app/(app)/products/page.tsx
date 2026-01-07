@@ -4,10 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   Card,
-  CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import ItemsTable from '@/components/dashboard/items-table';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -37,25 +34,23 @@ function PlanUsageIndicator({ planId, itemCount }: { planId: 'free' | 'pro', ite
 
   return (
     <Card>
-      <CardHeader>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="space-y-2">
-            <CardTitle className="text-xl">
-              {isFree ? 'Free Plan' : 'Pro Plan'}
-            </CardTitle>
-            <CardDescription>
-              You've used {itemCount} of your {limit} available product slots.
-            </CardDescription>
-            <Progress value={progressValue} className="w-full sm:w-64" />
+      <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-2 flex-grow">
+            <div className="flex justify-between items-center">
+                <p className="font-semibold">{isFree ? 'Free Plan' : 'Pro Plan'}</p>
+                <p className="text-sm text-muted-foreground">
+                  {itemCount} / {limit} products
+                </p>
+            </div>
+            <Progress value={progressValue} className="w-full" />
           </div>
-          {isFree && (
-            <Button asChild>
+          {isFree && itemCount >= limit && (
+            <Button asChild size="sm" className="w-full sm:w-auto shrink-0">
               <Link href="/billing">
                 <Zap className="mr-2 h-4 w-4" /> Upgrade to Pro
               </Link>
             </Button>
           )}
-        </div>
       </CardHeader>
     </Card>
   );
@@ -99,7 +94,7 @@ export default function ProductsPage() {
       
       <PlanUsageIndicator planId={planId} itemCount={itemCount} />
 
-      <AddItemForm userId={user.uid} planId={planId} itemCount={itemCount} onProductAdded={refetch} />
+      <AddItemForm userId={user.uid} planId={planId} itemCount={itemCount} />
       
       <div className="space-y-4">
          <div className="relative">
@@ -117,7 +112,7 @@ export default function ProductsPage() {
             searchTerm={debouncedSearchTerm} 
             items={items}
             planId={planId}
-            onProductDeleted={refetch}
+            onProductDeleted={() => {}}
           />
       </div>
     </div>
